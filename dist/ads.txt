@@ -1,0 +1,3 @@
+# PotatoWare ads.txt
+# Add the line below once Google AdSense issues a publisher ID:
+# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0
