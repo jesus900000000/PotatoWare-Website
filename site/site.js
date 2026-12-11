@@ -1,7 +1,8 @@
 /**
  * PotatoWare client runtime: theme handling, mobile nav, cookie consent,
- * and advertising gating. No third-party scripts load unless the config
- * flags explicitly enable them AND (for ads) consent was given.
+ * advertising gating, scroll reveals, and the contact form. No third-party
+ * scripts load unless the config flags explicitly enable them AND (for ads)
+ * consent was given. Turnstile only loads when a site key is configured.
  */
 (function () {
   "use strict";
@@ -31,6 +32,20 @@
       if (links) links.classList.toggle("open");
     }
   });
+
+  /* --- Scroll reveal (progressive enhancement: only hides when JS is active) -- */
+  var reveals = document.querySelectorAll(".reveal");
+  if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    root.classList.add("js-reveal");
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { en.target.classList.add("visible"); io.unobserve(en.target); }
+      });
+    }, { threshold: 0.08, rootMargin: "0px 0px -5% 0px" });
+    reveals.forEach(function (el) { io.observe(el); });
+    // Safety net: never leave content hidden (e.g. print, odd viewports).
+    setTimeout(function () { reveals.forEach(function (el) { el.classList.add("visible"); }); }, 4000);
+  }
 
   /* --- Cookie consent + advertising gate ------------------------------------- */
   function consent() { try { return localStorage.getItem("pw-consent"); } catch (e) { return null; } }
@@ -77,4 +92,57 @@
 
   loadAdsense();
   maybeShowBanner();
+
+  /* --- Contact form ---------------------------------------------------------- */
+  var form = document.getElementById("contact-form");
+  if (!form) return;
+
+  // Turnstile widget — only when a site key is configured at build time.
+  function renderTurnstile() {
+    if (!cfg.turnstileSiteKey) return;
+    var s = document.createElement("script");
+    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
+    s.async = true; s.defer = true;
+    s.onload = function () {
+      if (window.turnstile) {
+        window.turnstile.render("#cf-turnstile", { sitekey: cfg.turnstileSiteKey, theme: root.getAttribute("data-theme") === "dark" ? "dark" : "light" });
+      }
+    };
+    document.head.appendChild(s);
+  }
+  renderTurnstile();
+
+  var status = document.getElementById("cf-status");
+  var sending = false;
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (sending) return;
+    var el = form.elements;
+    var payload = {
+      name: el["name"] ? el["name"].value : "", email: el.email.value, subject: el.subject.value,
+      product: el.product.value, message: el.message.value, website: el.website.value,
+      turnstileToken: (window.turnstile && window.turnstile.getResponse) ? (window.turnstile.getResponse() || "") : ""
+    };
+    if (!payload.name.trim() || !payload.email.trim() || !payload.subject.trim() || payload.message.trim().length < 5) {
+      status.textContent = "Please fill in all fields."; status.className = "form-status err"; return;
+    }
+    sending = true;
+    status.textContent = "Sending…"; status.className = "form-status";
+    fetch("/api/contact", {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload)
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { return { s: r.status, b: b }; }); })
+      .then(function (res) {
+        if (res.s === 200 && res.b.ok) {
+          status.textContent = "Message sent — thank you! We'll reply by email.";
+          status.className = "form-status ok";
+          form.reset();
+          if (window.turnstile && window.turnstile.reset) window.turnstile.reset();
+        } else {
+          status.textContent = res.b.error || ("Something went wrong (" + res.s + "). Please try GitHub Issues instead.");
+          status.className = "form-status err";
+        }
+      })
+      .catch(function () { status.textContent = "Network error — please try again or use GitHub Issues."; status.className = "form-status err"; })
+      .finally(function () { sending = false; });
+  });
 })();

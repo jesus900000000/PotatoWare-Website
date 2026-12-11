@@ -5,18 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HypixelStatTracker — PotatoWare</title>
 <meta name="description" content="HypixelStatTracker: free Hypixel statistics and SkyBlock analytics for Windows and web, with a lightweight companion overlay. Unofficial project.">
+<link rel="canonical" href="https://potatoware.com">
 <meta property="og:title" content="HypixelStatTracker — PotatoWare">
 <meta property="og:description" content="HypixelStatTracker: free Hypixel statistics and SkyBlock analytics for Windows and web, with a lightweight companion overlay. Unofficial project.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://potatoware.com">
-<link rel="icon" href="/assets/img/logo.svg" type="image/svg+xml">
+<meta property="og:image" content="https://potatoware.com/assets/img/brand/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/img/brand/favicon-32.png">
+<link rel="apple-touch-icon" href="/assets/img/brand/favicon-180.png">
 <link rel="stylesheet" href="/assets/css/site.css">
 <script src="/assets/js/config.js"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"HypixelStatTracker","applicationCategory":"GameApplication","operatingSystem":"Windows 10, Windows 11","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"url":"https://potatoware.com/products/hypixelstattracker/","downloadUrl":"https://downloads.potatoware.com/"}</script>
 </head>
 <body>
 <nav class="nav"><div class="wrap">
   <a class="brand" href="/">
-    <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="17" rx="13" ry="10.5" fill="#e8a33d" transform="rotate(-18 16 17)"/><ellipse cx="11" cy="14" rx="1.6" ry="1.1" fill="#b97c22" transform="rotate(-18 11 14)"/><ellipse cx="20" cy="19" rx="1.8" ry="1.2" fill="#b97c22" transform="rotate(-18 20 19)"/><ellipse cx="16.5" cy="11.5" rx="1.3" ry="0.9" fill="#b97c22"/><path d="M22 7 q3-4 6-3 q-1 4-5 5z" fill="#7bb661"/></svg>
+    <img src="/assets/img/brand/favicon-64.png" alt="" width="30" height="30">
     PotatoWare
   </a>
   <button class="nav-toggle" aria-label="Menu">☰</button>
@@ -30,65 +35,68 @@
   </div>
 </div></nav>
 
-<main class="wrap">
+<main>
 
-<div class="row mt-3" style="flex-wrap:wrap;gap:24px">
-  <div style="flex:1;min-width:280px">
-    <span class="badge">v1.6.0 · Windows & Web · Free</span>
-    <h1 style="margin-top:12px">HypixelStatTracker</h1>
-    <p class="muted">Look up any player's Hypixel statistics, explore a full SkyBlock progression dashboard (skills, dungeons, slayers, mining, farming, fishing, inventory, pets, collections, minions, museum, accessories), analyze live Bazaar prices with tracked history, estimate net worth — and keep a transparent companion overlay one keypress away while you play.</p>
-    <div class="row mt-2">
+<div class="wrap"><div class="row page-head" style="flex-wrap:wrap;gap:32px">
+  <div style="flex:1;min-width:300px">
+    <span class="badge">v1.7.0 · Windows &amp; Web · Free</span>
+    <h1 style="margin-top:14px">HypixelStatTracker</h1>
+    <p class="muted" style="max-width:52ch">Look up any player's Hypixel statistics, explore a full SkyBlock progression dashboard, analyze live Bazaar prices with tracked history — and keep a transparent companion overlay one keypress away while you play.</p>
+    <div class="row mt-3">
       <a class="btn primary" href="/download/">Download for Windows</a>
       <a class="btn ghost" href="https://hypixel.potatoware.com">Open web app</a>
-      <a class="btn ghost" href="/docs/">Documentation</a>
     </div>
   </div>
-  <img class="shot" src="/assets/img/hst-overlay.png" alt="Companion overlay at full transparency over the desktop" style="max-width:300px">
-</div>
+  <img class="shot" src="/assets/img/hst-overlay.png" alt="Companion overlay at full transparency over the desktop" style="max-width:300px" loading="lazy">
+</div></div>
 
-<h2>Features</h2>
-<div class="grid cols-2">
-  <div class="card"><h3>📊 Deep analytics</h3><ul class="features small">
-    <li>19 routes, 14 dedicated SkyBlock sections</li>
-    <li>Skills, Dungeons, Slayer, Mining, Farming, Fishing</li>
-    <li>Inventory NBT decoding with item inspection</li>
-    <li>Pets, collections, minions, museum, accessories</li>
-  </ul></div>
-  <div class="card"><h3>🛒 Market intelligence</h3><ul class="features small">
-    <li>Live Bazaar analytics with historical charts</li>
-    <li>Auction House data & fire sales</li>
-    <li>Watchlists, favorites, net-worth estimates</li>
-  </ul></div>
-  <div class="card"><h3>🎮 Companion overlay</h3><ul class="features small">
-    <li>True per-pixel transparency gaming overlay</li>
-    <li>Global hotkey (default F8), click-through, compact mode</li>
-    <li>Customizable widgets; never touches the game itself</li>
-  </ul></div>
-  <div class="card"><h3>🖥️ Desktop + web parity</h3><ul class="features small">
-    <li>Standalone Windows app — no Node.js needed</li>
-    <li>Automatic updates, portable executable option</li>
-    <li>Responsive web version with the same design</li>
-  </ul></div>
-</div>
+<section class="section tight"><div class="wrap">
+  <div class="grid cols-2">
+    <div class="card reveal"><h3>📊 Deep analytics</h3><ul class="features small">
+      <li>19 routes, 14 dedicated SkyBlock sections</li>
+      <li>Skills, Dungeons, Slayer, Mining, Farming, Fishing</li>
+      <li>Inventory NBT decoding with item inspection</li>
+      <li>Pets, collections, minions, museum, accessories</li>
+    </ul></div>
+    <div class="card reveal"><h3>🛒 Market intelligence</h3><ul class="features small">
+      <li>Live Bazaar analytics with historical charts</li>
+      <li>Auction House data &amp; fire sales</li>
+      <li>Watchlists, favorites, net-worth estimates</li>
+    </ul></div>
+    <div class="card reveal"><h3>🎮 Companion overlay</h3><ul class="features small">
+      <li>True per-pixel transparency gaming overlay</li>
+      <li>Global hotkey (default F8), click-through, compact mode</li>
+      <li>Customizable widgets; never touches the game itself</li>
+    </ul></div>
+    <div class="card reveal"><h3>🖥️ Desktop + web parity</h3><ul class="features small">
+      <li>Standalone Windows app — no Node.js needed</li>
+      <li>Automatic updates, portable executable option</li>
+      <li>Responsive web version with the same design</li>
+    </ul></div>
+  </div>
+</div></section>
 
-<h2>Screenshots</h2>
-<div class="shots-grid">
-  <img class="shot" src="/assets/img/hst-dashboard-light.png" alt="Player-centric dashboard (light)">
-  <img class="shot" src="/assets/img/hst-market.png" alt="Market analytics">
-  <img class="shot" src="/assets/img/hst-compact.png" alt="Compact overlay mode">
-  <img class="shot" src="/assets/img/hst-dashboard-dark.png" alt="Dashboard (dark)">
-</div>
+<section class="section tight"><div class="wrap">
+  <h2 style="margin-bottom:24px">Screenshots</h2>
+  <div class="shots-grid">
+    <img class="shot" src="/assets/img/hst-dashboard-light.png" alt="Player-centric dashboard (light)" loading="lazy">
+    <img class="shot" src="/assets/img/hst-market.png" alt="Market analytics" loading="lazy">
+    <img class="shot" src="/assets/img/hst-compact.png" alt="Compact overlay mode" loading="lazy">
+    <img class="shot" src="/assets/img/hst-dashboard-dark.png" alt="Dashboard (dark)" loading="lazy">
+  </div>
+</div></section>
 
-<div class="ad-slot" data-ad-slot="product-mid"><div class="ad-label">Advertisement</div><ins class="adsbygoogle" style="display:block" data-ad-client="ca-placeholder" data-ad-slot="product-mid" data-full-width-responsive="true"></ins></div>
+<div class="wrap"><div class="ad-slot" data-ad-slot="product-mid"><div class="ad-label">Advertisement</div><ins class="adsbygoogle" style="display:block" data-ad-client="ca-placeholder" data-ad-slot="product-mid" data-full-width-responsive="true"></ins></div></div>
 
-<h2>Requirements & privacy</h2>
-<div class="card small muted">
-  <p style="margin-top:0"><strong>Windows:</strong> Windows 10/11 x64. The installer is self-contained; the app runs its local data service automatically and stores everything under %APPDATA%.</p>
-  <p><strong>Web:</strong> any modern browser.</p>
-  <p style="margin-bottom:0"><strong>Privacy:</strong> no accounts, no tracking. Player lookups go through official public APIs; the desktop app keeps all personal data (favorites, watchlists, settings) on your device.</p>
-</div>
-
-<div class="notice mt-3">HypixelStatTracker is an unofficial project, not affiliated with Hypixel Inc., Mojang Studios or Microsoft. It uses only the official public Hypixel API and respects its policies, rate limits and player privacy settings.</div>
+<section class="section tight"><div class="wrap-narrow">
+  <h2>Requirements &amp; privacy</h2>
+  <div class="card small muted mt-2">
+    <p style="margin-top:0"><strong>Windows:</strong> Windows 10/11 x64. The installer is self-contained; the app runs its local data service automatically and stores everything under %APPDATA%.</p>
+    <p><strong>Web:</strong> any modern browser.</p>
+    <p style="margin-bottom:0"><strong>Privacy:</strong> no accounts, no tracking. Player lookups go through official public APIs; the desktop app keeps all personal data (favorites, watchlists, settings) on your device.</p>
+  </div>
+  <div class="notice mt-3">HypixelStatTracker is an unofficial project, not affiliated with Hypixel Inc., Mojang Studios or Microsoft. It uses only the official public Hypixel API and respects its policies, rate limits and player privacy settings.</div>
+</div></section>
 
 </main>
 
@@ -106,7 +114,7 @@
   <div class="footer-grid">
     <div>
       <h4>PotatoWare</h4>
-      <p class="small muted" style="margin:0">Independent software, crafted with care. Free tools for gamers and tinkerers.</p>
+      <p class="small muted" style="margin:0">Software, thoughtfully built. Free tools for gamers and tinkerers.</p>
     </div>
     <div>
       <h4>Products</h4>
