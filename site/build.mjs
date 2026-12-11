@@ -42,7 +42,7 @@ function layout({ title, desc, active = "", body }) {
 <meta property="og:type" content="website">
 <meta property="og:url" content="${DOMAIN}${active ? "" : "/"}">
 <link rel="icon" href="/assets/img/logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/assets/css/site.css">
+${process.env.PW_GOOGLE_VERIFY ? `<meta name="google-site-verification" content="${process.env.PW_GOOGLE_VERIFY}">\n` : ""}<link rel="stylesheet" href="/assets/css/site.css">
 <script src="/assets/js/config.js"></script>
 </head>
 <body>
@@ -203,6 +203,7 @@ const hstProduct = layout({
     <p class="muted">Look up any player's Hypixel statistics, explore a full SkyBlock progression dashboard (skills, dungeons, slayers, mining, farming, fishing, inventory, pets, collections, minions, museum, accessories), analyze live Bazaar prices with tracked history, estimate net worth — and keep a transparent companion overlay one keypress away while you play.</p>
     <div class="row mt-2">
       <a class="btn primary" href="/download/">Download for Windows</a>
+      <a class="btn ghost" href="https://hypixel.potatoware.com">Open web app</a>
       <a class="btn ghost" href="/docs/">Documentation</a>
     </div>
   </div>
@@ -285,6 +286,9 @@ const download = layout({
 <p class="muted small">The installed app checks for updates and offers them in <em>Settings → About</em>. Your favorites, watchlists, goals and settings survive every upgrade.</p>
 
 ${adSlot("download-mid")}
+
+<h2>Prefer your browser?</h2>
+<p><a class="btn ghost" href="https://hypixel.potatoware.com">Open the HypixelStatTracker web app →</a></p>
 
 <h2>All releases</h2>
 <p><a href="${"https://github.com/jesus900000000/PotatoWare-Releases/releases"}">Browse the full release history →</a></p>
