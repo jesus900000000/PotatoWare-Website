@@ -97,20 +97,26 @@
   var form = document.getElementById("contact-form");
   if (!form) return;
 
-  // Turnstile widget — only when a site key is configured at build time.
-  function renderTurnstile() {
-    if (!cfg.turnstileSiteKey) return;
+  // Turnstile widget — site key comes from the runtime /api/config endpoint
+  // (Pages env var TURNSTILE_SITE_KEY); build-time config is a fallback.
+  function loadTurnstile(siteKey) {
+    if (!siteKey) return;
+    if (document.querySelector('script[src*="turnstile"]')) return;
     var s = document.createElement("script");
     s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
     s.async = true; s.defer = true;
     s.onload = function () {
       if (window.turnstile) {
-        window.turnstile.render("#cf-turnstile", { sitekey: cfg.turnstileSiteKey, theme: root.getAttribute("data-theme") === "dark" ? "dark" : "light" });
+        window.turnstile.render("#cf-turnstile", { sitekey: siteKey, theme: root.getAttribute("data-theme") === "dark" ? "dark" : "light" });
       }
     };
     document.head.appendChild(s);
   }
-  renderTurnstile();
+  loadTurnstile(cfg.turnstileSiteKey);
+  fetch("/api/config", { cache: "no-store" })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (c) { if (c && c.turnstileSiteKey) loadTurnstile(c.turnstileSiteKey); })
+    .catch(function () { /* no bot-protection configured — form still works */ });
 
   var status = document.getElementById("cf-status");
   var sending = false;

@@ -18,9 +18,14 @@
  * drops messages or pretends success.
  *
  * Required Pages project bindings/secrets (set in Cloudflare dashboard):
- *   CONTACT_RL        KV namespace (optional but recommended for durability)
- *   RESEND_API_KEY    secret — Resend API key
- *   TURNSTILE_SECRET  secret — optional bot protection
+ *   CONTACT_RL          KV namespace (durable rate limiting)
+ *   RESEND_API_KEY      secret — Resend API key
+ *   TURNSTILE_SECRET_KEY secret — bot protection (TURNSTILE_SECRET also accepted)
+ *
+ * Rate-limit note: KV is eventually consistent, so a burst of truly simultaneous
+ * submissions from one IP could slightly exceed the limit before counters sync.
+ * Pages Functions do not support Durable Objects; for a 5-per-24h contact form
+ * this race window is acceptable and documented rather than worked around.
  */
 
 const PER_IP_LIMIT = 5;          // submissions per IP per rolling 24h
@@ -81,14 +86,15 @@ export async function onRequest(context) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json({ error: "Please enter a valid email address." }, 400);
 
   // Turnstile (only enforced when a secret is configured)
-  if (env.TURNSTILE_SECRET) {
+  const turnstileSecret = env.TURNSTILE_SECRET_KEY || env.TURNSTILE_SECRET;
+  if (turnstileSecret) {
     const token = String(data.turnstileToken ?? "");
-    if (!token) return json({ error: "Bot verification required. Please try again." }, 400);
+    if (!token) return json({ error: "Bot verification required. Please complete the challenge." }, 400);
     const ip = request.headers.get("cf-connecting-ip") || "";
     const v = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ secret: env.TURNSTILE_SECRET, response: token, remoteip: ip }),
+      body: JSON.stringify({ secret: turnstileSecret, response: token, remoteip: ip }),
     }).then((r) => r.json()).catch(() => ({ success: false }));
     if (!v.success) return json({ error: "Bot verification failed. Please try again." }, 403);
   }
@@ -120,8 +126,8 @@ export async function onRequest(context) {
   if (!env.RESEND_API_KEY) {
     return json({ error: "Email delivery is not configured on this server yet. Please use GitHub Issues or try again later." }, 503);
   }
-  const from = env.RESEND_FROM || "PotatoWare Website <onboarding@resend.dev>";
-  const to = env.CONTACT_TO || "potatodeveloper@gmail.com";
+  const from = env.RESEND_FROM || "PotatoWare Support <support@mail.potatoware.com>";
+  const to = env.CONTACT_TO || "potatochipsdeveloper@gmail.com";
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },

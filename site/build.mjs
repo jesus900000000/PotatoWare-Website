@@ -15,7 +15,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 const DIST = path.join(ROOT, "dist");
 const DOMAIN = "https://potatoware.com";
-const SUPPORT_EMAIL = "potatodeveloper@gmail.com";
+const SUPPORT_EMAIL = "potatochipsdeveloper@gmail.com";
 const TURNSTILE_SITEKEY = process.env.PW_TURNSTILE_SITEKEY || "";
 
 /* ------------------------------------------------------------------ layout */
@@ -27,6 +27,29 @@ const NAV = [
   ["Support", "/support/"],
   ["About", "/about/"],
 ];
+
+// Content-hashed asset filenames: browsers/CDNs can cache aggressively without
+// ever serving stale CSS/JS after a deploy (the Phase 3 brown/orange report was
+// traced to cached legacy assets — hashed names make that impossible).
+import crypto from "node:crypto";
+function hashFile(rel) {
+  const buf = fs.readFileSync(path.join(__dirname, rel));
+  return crypto.createHash("sha256").update(buf).digest("hex").slice(0, 8);
+}
+const CSS_H = hashFile("site.css");
+const JS_H = hashFile("site.js");
+
+// Runtime config (contact email + optional Turnstile site key baked at build time)
+const configJs = `window.POTATOWARE_CONFIG = {
+  adsEnabled: false,          // master feature flag — keep false until AdSense approval
+  adsenseClient: "",          // e.g. "ca-pub-XXXXXXXXXXXXXXXX" once issued
+  analyticsEnabled: false,    // no analytics before privacy review
+  contactEmail: "${SUPPORT_EMAIL}",
+  turnstileSiteKey: "${TURNSTILE_SITEKEY}",
+  releasesRepo: "https://github.com/jesus900000000/PotatoWare-Releases",
+};
+`;
+const CFG_H = crypto.createHash("sha256").update(configJs).digest("hex").slice(0, 8);
 
 function layout({ title, desc, active = "", body, jsonLd = "" }) {
   const navLinks = NAV.map(([label, href]) =>
@@ -47,14 +70,14 @@ function layout({ title, desc, active = "", body, jsonLd = "" }) {
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/brand/favicon-32.png">
 <link rel="apple-touch-icon" href="/assets/img/brand/favicon-180.png">
-${process.env.PW_GOOGLE_VERIFY ? `<meta name="google-site-verification" content="${process.env.PW_GOOGLE_VERIFY}">\n` : ""}<link rel="stylesheet" href="/assets/css/site.css">
-<script src="/assets/js/config.js"></script>
+${process.env.PW_GOOGLE_VERIFY ? `<meta name="google-site-verification" content="${process.env.PW_GOOGLE_VERIFY}">\n` : ""}<link rel="stylesheet" href="/assets/css/site-${CSS_H}.css">
+<script src="/assets/js/config-${CFG_H}.js"></script>
 ${jsonLd}
 </head>
 <body>
-<nav class="nav"><div class="wrap">
+<nav class="nav"><div class="nav-inner">
   <a class="brand" href="/">
-    <img src="/assets/img/brand/favicon-64.png" alt="" width="30" height="30">
+    <img src="/assets/img/brand/favicon-64.png" alt="PotatoWare logo" width="24" height="24">
     PotatoWare
   </a>
   <button class="nav-toggle" aria-label="Menu">☰</button>
@@ -73,7 +96,7 @@ ${body}
   <p class="small muted" style="margin:6px 0 10px">PotatoWare uses essential local storage only. With your consent we may show relevant advertisements via Google AdSense.</p>
   <div class="row">
     <button class="btn primary sm" data-consent-accept>Accept</button>
-    <button class="btn ghost sm" data-consent-decline>Decline</button>
+    <button class="btn secondary sm" data-consent-decline>Decline</button>
     <a class="faint" href="/cookies/">Cookie preferences</a>
   </div>
 </div>
@@ -111,7 +134,7 @@ ${body}
   </div>
 </div></footer>
 
-<script src="/assets/js/site.js"></script>
+<script src="/assets/js/site-${JS_H}.js"></script>
 </body>
 </html>
 `;
@@ -134,78 +157,98 @@ const home = layout({
   jsonLd: `<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"PotatoWare","url":"${DOMAIN}/","logo":"${DOMAIN}/assets/img/brand/favicon-512.png","email":"${SUPPORT_EMAIL}"}</script>`,
   body: `
 <section class="hero">
-  <img class="hero-logo" src="/assets/img/brand/potato-square.png" alt="PotatoWare — green ASCII-art potato logo" width="190" height="190">
-  <div class="kicker">PotatoWare</div>
+  <span class="hero-eyebrow">PotatoWare</span>
   <h1>Software, thoughtfully built.</h1>
-  <p class="lede">Free, lightweight applications that respect your privacy. No accounts. No bloat. No ads inside our apps.</p>
-  <div class="cta-row">
+  <p class="sub">Free, lightweight applications that respect your privacy. No accounts. No bloat. No ads inside our apps.</p>
+  <div class="hero-cta">
     <a class="btn primary" href="/download/">Download</a>
-    <a class="btn ghost" href="/products/">Explore products</a>
+    <a class="btn secondary" href="/products/">Explore products</a>
+  </div>
+  <div class="hero-img reveal">
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i></div>
+      <img src="/assets/img/hst-dashboard-dark.png" alt="HypixelStatTracker — player dashboard with 3D model, SkyBlock progression and market analytics" width="1296" height="808">
+    </div>
   </div>
 </section>
 
-<section class="section"><div class="wrap">
-  <div class="feature-grid reveal">
-    <div>
-      <span class="badge">Available now · Windows &amp; Web</span>
-      <h2 style="margin-top:16px">HypixelStatTracker</h2>
-      <p class="muted" style="max-width:40ch">Every player statistic, every SkyBlock profile, live market prices — on one dashboard, with a companion overlay one keypress away.</p>
-      <ul class="tick-list">
-        <li>19 routes · 14 SkyBlock sections</li>
-        <li>Live Bazaar &amp; Auction analytics</li>
-        <li>Transparent gaming overlay · global hotkey</li>
-      </ul>
-      <div class="row mt-3">
-        <a class="btn primary sm" href="/products/hypixelstattracker/">Learn more</a>
-        <a class="btn ghost sm" href="https://hypixel.potatoware.com">Open web app</a>
-      </div>
-    </div>
-    <div class="window-frame">
-      <div class="window-bar"><i></i><i></i><i></i></div>
-      <img src="/assets/img/hst-dashboard-dark.png" alt="HypixelStatTracker dashboard in dark mode" loading="lazy">
+<section class="band band-gray showcase">
+  <div class="wrap reveal">
+    <h2>HypixelStatTracker.</h2>
+    <p class="sub">Every player statistic. Every SkyBlock profile. Live market prices — on one dashboard.</p>
+    <div class="actions">
+      <a class="btn primary sm" href="/products/hypixelstattracker/">Learn more</a>
+      <a class="link-arrow" href="https://hypixel.potatoware.com">Open web app ›</a>
+      <a class="link-arrow" href="/download/">Download for Windows ›</a>
     </div>
   </div>
-</div></section>
+  <div class="showcase-img reveal">
+    <img src="/assets/img/hst-dashboard-light.png" alt="HypixelStatTracker light-mode dashboard" width="1296" height="808">
+  </div>
+</section>
 
 ${adSlot("home-mid")}
 
-<section class="section tight"><div class="wrap">
-  <div class="feature-grid feature-overlay reveal">
-    <div class="window-frame">
-      <div class="window-bar"><i></i><i></i><i></i></div>
-      <img src="/assets/img/hst-overlay.png" alt="HypixelStatTracker companion overlay over the desktop" loading="lazy">
-    </div>
-    <div>
-      <span class="badge">Companion overlay</span>
-      <h2 style="margin-top:16px">Stays with you in&nbsp;game.</h2>
-      <p class="muted" style="max-width:38ch">A transparent, click-through overlay with true background transparency — player stats and market prices without leaving the game. Never touches the game itself.</p>
-    </div>
-  </div>
-</div></section>
-
-<section class="section tight"><div class="wrap">
-  <div class="principles reveal">
-    <div class="principle">
-      <span class="label">Free</span>
-      <h3 style="margin-top:10px">Free means free.</h3>
-      <p>Core functionality is never paywalled — and never carries ads inside the apps.</p>
-    </div>
-    <div class="principle">
-      <span class="label">Private</span>
-      <h3 style="margin-top:10px">Privacy by default.</h3>
-      <p>No accounts, no tracking. Your data stays on your device.</p>
-    </div>
-    <div class="principle">
-      <span class="label">Lightweight</span>
-      <h3 style="margin-top:10px">Runs alongside you.</h3>
-      <p>Built to idle quietly next to your games, not compete with them.</p>
+<section class="band band-black showcase">
+  <div class="wrap-wide reveal">
+    <h2>Stays with you in&nbsp;game.</h2>
+    <p class="sub">A transparent companion overlay — player stats and market prices, one keypress away. Click-through. Never touches the game itself.</p>
+    <div class="overlay-showcase">
+      <div class="frame">
+        <div class="frame-bar"><i></i><i></i><i></i></div>
+        <img src="/assets/img/hst-overlay.png" alt="HypixelStatTracker companion overlay — player lookup and Bazaar widgets at full transparency" width="400" height="600">
+      </div>
+      <div class="overlay-copy">
+        <h3>True transparency. Zero interference.</h3>
+        <p>Adjustable background transparency, compact gaming mode, customizable widgets and a global hotkey — designed to idle quietly beside your game.</p>
+        <div class="actions" style="justify-content:flex-start">
+          <a class="link-arrow" href="/products/hypixelstattracker/">Learn more ›</a>
+        </div>
+      </div>
     </div>
   </div>
-</div></section>
+</section>
 
-<section class="section tight"><div class="wrap" style="text-align:center;padding-bottom:40px">
-  <p class="muted small">More PotatoWare tools are in the works. <a href="/products/">See the catalog →</a></p>
-</div></section>
+<section class="band band-gray showcase">
+  <div class="wrap reveal">
+    <h2>Market intelligence.</h2>
+    <p class="sub">Live Bazaar and Auction House analytics with tracked price history, watchlists and net-worth estimates.</p>
+    <div class="actions">
+      <a class="link-arrow" href="/products/hypixelstattracker/">Learn more ›</a>
+    </div>
+  </div>
+  <div class="showcase-img reveal">
+    <img src="/assets/img/hst-market.png" alt="HypixelStatTracker market analytics — Bazaar price charts and watchlist">
+  </div>
+</section>
+
+<section class="band band-tight">
+  <div class="wrap reveal">
+    <div class="principles">
+      <div class="principle">
+        <h3>Free means free.</h3>
+        <p>Core functionality is never paywalled — and never carries ads inside the apps.</p>
+      </div>
+      <div class="principle">
+        <h3>Privacy by default.</h3>
+        <p>No accounts, no tracking. Your data stays on your device.</p>
+      </div>
+      <div class="principle">
+        <h3>Runs alongside you.</h3>
+        <p>Built to idle quietly next to your games, not compete with them.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="final-cta reveal">
+  <h2>Get started.</h2>
+  <p>HypixelStatTracker is free — on desktop and in your browser.</p>
+  <div class="hero-cta">
+    <a class="btn primary" href="/download/">Download</a>
+    <a class="btn secondary" style="color:#f5f5f7;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,0.3)" href="https://hypixel.potatoware.com">Open web app</a>
+  </div>
+</section>
 `,
 });
 
@@ -220,10 +263,10 @@ ${pageHead("Product catalog", "Free, independently built software. Every product
     <span class="badge">Available now</span>
     <h3 style="margin-top:12px;font-size:1.2rem">HypixelStatTracker</h3>
     <p class="muted small">Hypixel statistics &amp; SkyBlock analytics for Windows desktop and the web, with a transparent gaming companion overlay.</p>
-    <img class="shot mt-1" src="/assets/img/hst-dashboard-dark.png" alt="HypixelStatTracker dark dashboard" loading="lazy">
+    <img class="shot mt-1" src="/assets/img/hst-dashboard-dark.png" alt="HypixelStatTracker dark dashboard">
     <div class="row mt-2">
       <a class="btn primary sm" href="/products/hypixelstattracker/">Product page</a>
-      <a class="btn ghost sm" href="/download/">Download</a>
+      <a class="btn secondary sm" href="/download/">Download</a>
     </div>
   </div>
   <div class="card reveal" style="opacity:0.75">
@@ -251,13 +294,13 @@ const hstProduct = layout({
     <p class="muted" style="max-width:52ch">Look up any player's Hypixel statistics, explore a full SkyBlock progression dashboard, analyze live Bazaar prices with tracked history — and keep a transparent companion overlay one keypress away while you play.</p>
     <div class="row mt-3">
       <a class="btn primary" href="/download/">Download for Windows</a>
-      <a class="btn ghost" href="https://hypixel.potatoware.com">Open web app</a>
+      <a class="btn secondary" href="https://hypixel.potatoware.com">Open web app</a>
     </div>
   </div>
-  <img class="shot" src="/assets/img/hst-overlay.png" alt="Companion overlay at full transparency over the desktop" style="max-width:300px" loading="lazy">
+  <img class="shot" src="/assets/img/hst-overlay.png" alt="Companion overlay at full transparency over the desktop" style="max-width:300px">
 </div></div>
 
-<section class="section tight"><div class="wrap">
+<section class="band band-tight"><div class="wrap">
   <div class="grid cols-2">
     <div class="card reveal"><h3>📊 Deep analytics</h3><ul class="features small">
       <li>19 routes, 14 dedicated SkyBlock sections</li>
@@ -283,19 +326,19 @@ const hstProduct = layout({
   </div>
 </div></section>
 
-<section class="section tight"><div class="wrap">
+<section class="band band-tight"><div class="wrap">
   <h2 style="margin-bottom:24px">Screenshots</h2>
   <div class="shots-grid">
-    <img class="shot" src="/assets/img/hst-dashboard-light.png" alt="Player-centric dashboard (light)" loading="lazy">
-    <img class="shot" src="/assets/img/hst-market.png" alt="Market analytics" loading="lazy">
-    <img class="shot" src="/assets/img/hst-compact.png" alt="Compact overlay mode" loading="lazy">
-    <img class="shot" src="/assets/img/hst-dashboard-dark.png" alt="Dashboard (dark)" loading="lazy">
+    <img class="shot" src="/assets/img/hst-dashboard-light.png" alt="Player-centric dashboard (light)">
+    <img class="shot" src="/assets/img/hst-market.png" alt="Market analytics">
+    <img class="shot" src="/assets/img/hst-compact.png" alt="Compact overlay mode">
+    <img class="shot" src="/assets/img/hst-dashboard-dark.png" alt="Dashboard (dark)">
   </div>
 </div></section>
 
 ${adSlot("product-mid")}
 
-<section class="section tight"><div class="wrap-narrow">
+<section class="band band-tight"><div class="wrap-narrow">
   <h2>Requirements &amp; privacy</h2>
   <div class="card small muted mt-2">
     <p style="margin-top:0"><strong>Windows:</strong> Windows 10/11 x64. The installer is self-contained; the app runs its local data service automatically and stores everything under %APPDATA%.</p>
@@ -322,7 +365,7 @@ ${pageHead("Download", 'HypixelStatTracker <strong>v1.7.0</strong> for Windows 1
   <div class="card reveal">
     <h3 style="margin-top:0">Portable</h3>
     <p class="small muted">Single executable — no installation. Runs from anywhere; data still persists in %APPDATA%.</p>
-    <a class="btn ghost" href="https://github.com/jesus900000000/PotatoWare-Releases/releases/latest/download/HypixelStatTracker-Portable-1.7.0.exe">Download portable (.exe)</a>
+    <a class="btn secondary" href="https://github.com/jesus900000000/PotatoWare-Releases/releases/latest/download/HypixelStatTracker-Portable-1.7.0.exe">Download portable (.exe)</a>
   </div>
 </div></div>
 
@@ -331,11 +374,11 @@ ${pageHead("Download", 'HypixelStatTracker <strong>v1.7.0</strong> for Windows 1
   Builds are currently unsigned — Windows SmartScreen may ask for confirmation on first run. Code signing is under evaluation.
 </div></div>
 
-<section class="section tight"><div class="wrap-narrow">
+<section class="band band-tight"><div class="wrap-narrow">
   <h2 style="font-size:1.3rem">Automatic updates</h2>
   <p class="muted small">The installed app checks for updates and offers them in <em>Settings → About</em>. Your favorites, watchlists, goals and settings survive every upgrade.</p>
   <h2 style="font-size:1.3rem;margin-top:32px">Prefer your browser?</h2>
-  <p><a class="btn ghost" href="https://hypixel.potatoware.com">Open the HypixelStatTracker web app →</a></p>
+  <p><a class="btn secondary" href="https://hypixel.potatoware.com">Open the HypixelStatTracker web app →</a></p>
   <p class="small"><a href="https://github.com/jesus900000000/PotatoWare-Releases/releases">Browse the full release history →</a></p>
 </div></section>
 
@@ -540,12 +583,12 @@ ${pageHead("Support", "Two ways to reach us — pick whichever fits.")}
   </div>
 </div></div>
 
-<section class="section tight"><div class="wrap">
+<section class="band band-tight"><div class="wrap">
   <h2 style="font-size:1.4rem;margin-bottom:20px">Send a message</h2>
   ${contactForm}
 </div></section>
 
-<section class="section tight"><div class="wrap-narrow">
+<section class="band band-tight"><div class="wrap-narrow">
   <h2 style="font-size:1.4rem;margin-bottom:20px">Known limitations</h2>
   <div class="card small muted">
     <ul class="features" style="margin-bottom:0">
@@ -650,20 +693,10 @@ for (const [rel, html] of Object.entries(PAGES)) {
 fs.cpSync(path.join(ROOT, "assets", "img"), path.join(DIST, "assets", "img"), { recursive: true });
 fs.mkdirSync(path.join(DIST, "assets", "css"), { recursive: true });
 fs.mkdirSync(path.join(DIST, "assets", "js"), { recursive: true });
-fs.copyFileSync(path.join(__dirname, "site.css"), path.join(DIST, "assets", "css", "site.css"));
-fs.copyFileSync(path.join(__dirname, "site.js"), path.join(DIST, "assets", "js", "site.js"));
+fs.copyFileSync(path.join(__dirname, "site.css"), path.join(DIST, "assets", "css", `site-${CSS_H}.css`));
+fs.copyFileSync(path.join(__dirname, "site.js"), path.join(DIST, "assets", "js", `site-${JS_H}.js`));
 
-// Runtime config (contact email + optional Turnstile site key baked at build time)
-const configJs = `window.POTATOWARE_CONFIG = {
-  adsEnabled: false,          // master feature flag — keep false until AdSense approval
-  adsenseClient: "",          // e.g. "ca-pub-XXXXXXXXXXXXXXXX" once issued
-  analyticsEnabled: false,    // no analytics before privacy review
-  contactEmail: "${SUPPORT_EMAIL}",
-  turnstileSiteKey: "${TURNSTILE_SITEKEY}",
-  releasesRepo: "https://github.com/jesus900000000/PotatoWare-Releases",
-};
-`;
-fs.writeFileSync(path.join(DIST, "assets", "js", "config.js"), configJs);
+fs.writeFileSync(path.join(DIST, "assets", "js", `config-${CFG_H}.js`), configJs);
 
 // Cloudflare Pages Function for the contact form (rate limiting + email delivery)
 const fnSrc = path.join(__dirname, "functions");
