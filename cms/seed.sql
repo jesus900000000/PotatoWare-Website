@@ -10,9 +10,13 @@ INSERT OR REPLACE INTO settings (key, value) VALUES ('site', '{
   "contactEmail": "potatochipsdeveloper@gmail.com",
   "adminEmails": ["potatochipsdeveloper@gmail.com"],
   "homeDescription": "PotatoWare builds free, lightweight, privacy-respecting software. Home of HypixelStatTracker — a desktop and web companion for Hypixel statistics.",
+  "catalogDescription": "The PotatoWare software catalog: free, independently built applications with downloads, screenshots and requirements.",
   "footerTagline": "Software, thoughtfully built. Free tools for gamers and tinkerers.",
-  "nav": [["Products","/products/"],["Download","/download/"],["Docs","/docs/"],["Support","/support/"],["About","/about/"]]
+  "nav": [["Products","/products/"],["Docs","/docs/"],["Support","/support/"],["About","/about/"]]
 }');
+
+-- ---------------------------------------------------------------- categories
+INSERT OR REPLACE INTO categories (slug, name, description, sort_order) VALUES ('gaming', 'Gaming', 'Games, gaming tools and companions.', 0);
 
 -- ------------------------------------------------------- homepage sections
 DELETE FROM homepage_sections; -- deterministic ordering on every seed run
@@ -22,8 +26,8 @@ INSERT INTO homepage_sections (type, data, sort_order, visible) VALUES
   "eyebrow": "PotatoWare",
   "headline": "Software, thoughtfully built.",
   "sub": "Free, lightweight applications that respect your privacy. No accounts. No bloat. No ads inside our apps.",
-  "ctaPrimaryLabel": "Download",
-  "ctaPrimaryHref": "/download/",
+  "ctaPrimaryLabel": "Get HypixelStatTracker",
+  "ctaPrimaryHref": "/products/hypixelstattracker/",
   "ctaSecondaryLabel": "Explore products",
   "ctaSecondaryHref": "/products/",
   "image": "/assets/img/hst-dashboard-dark.png",
@@ -76,10 +80,15 @@ INSERT INTO homepage_sections (type, data, sort_order, visible) VALUES
 -- ---------------------------------------------------------------- product
 INSERT OR REPLACE INTO products (slug, name, status, data, old_slugs, created_at, updated_at) VALUES (
 'hypixelstattracker', 'HypixelStatTracker', 'published', '{
+  "platforms": ["windows", "web"],
+  "category": "gaming",
+  "downloadStatus": "coming-soon",
+  "downloadHref": "https://downloads.potatoware.com/",
   "shortDescription": "Look up any player''s Hypixel statistics, explore a full SkyBlock progression dashboard, analyze live Bazaar prices with tracked history — and keep a transparent companion overlay one keypress away while you play.",
   "longDescription": "HypixelStatTracker started as a personal tool for tracking Hypixel statistics and grew into a full desktop + web platform. It combines deep player analytics, SkyBlock progression tracking, market intelligence and a lightweight gaming companion overlay — with no accounts, no tracking, and no ads inside the apps.",
-  "versionBadge": "v1.7.0 · Windows & Web · Free",
-  "downloadHref": "/download/",
+  "versionBadge": "v1.7.0 · Windows desktop + web · Free",
+  "installInstructions": "Windows: run the installer (per-user, no admin rights needed) or use the portable executable — data is kept in %APPDATA% and survives upgrades. Web: open the web app in any modern browser; nothing to install.",
+  "supportHref": "/support/",
   "webAppHref": "https://hypixel.potatoware.com",
   "docsHref": "/docs/",
   "screenshots": [

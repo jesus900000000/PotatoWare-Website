@@ -8,23 +8,25 @@
  *     authenticated sessions only (noindex, never cached).
  */
 import { getContent, sessionEmail, json } from "./lib/db.js";
-import { renderHomepage, renderProduct, renderCmsPage, layout, esc } from "./lib/render.js";
+import { renderHomepage, renderProduct, renderCatalog, renderCmsPage, layout, esc } from "./lib/render.js";
 
 const LOGIN_HTML = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow"><title>PotatoWare Studio — Sign in</title>
 <style>
-body{margin:0;background:#000;color:#f5f5f7;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh}
-.box{width:min(400px,92vw);text-align:center}
-img{width:72px;border-radius:16px}
-h1{font-size:1.3rem;margin:18px 0 6px}
-p{color:#a1a1a6;font-size:.92rem;margin:0 0 22px}
-input{width:100%;padding:13px 15px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:#101012;color:#f5f5f7;font-size:1rem}
-button{margin-top:14px;width:100%;padding:13px;border-radius:999px;border:none;background:#f5f5f7;color:#000;font-weight:600;font-size:1rem;cursor:pointer}
-.msg{margin-top:14px;font-size:.88rem;min-height:1.3em;color:#a1a1a6}
+body{margin:0;background:#000;color:#f5f5f7;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px}
+.box{width:min(380px,100%);text-align:center;margin:0 auto}
+.logo-wrap{display:flex;justify-content:center;margin-bottom:6px}
+.logo-wrap img{width:min(168px,52vw);height:auto;display:block}
+h1{font-size:1.3rem;margin:14px 0 6px}
+p{color:#a1a1a6;font-size:.92rem;margin:0 0 22px;line-height:1.5}
+form{display:flex;flex-direction:column;gap:12px;width:100%}
+input{width:100%;box-sizing:border-box;padding:13px 15px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:#101012;color:#f5f5f7;font-size:1rem}
+button{width:100%;box-sizing:border-box;padding:13px;border-radius:999px;border:none;background:#f5f5f7;color:#000;font-weight:600;font-size:1rem;cursor:pointer}
+.msg{margin-top:2px;font-size:.88rem;min-height:1.3em;color:#a1a1a6}
 </style></head><body>
 <div class="box">
-<img src="/assets/img/brand/favicon-512.png" alt="">
+<div class="logo-wrap"><img src="/assets/img/brand/potato-logo-288.png" alt="PotatoWare logo"></div>
 <h1>PotatoWare Studio</h1>
 <p>We'll email you a single-use sign-in link.<br>Only the allowlisted owner address can sign in.</p>
 <form id="f"><input type="email" id="e" placeholder="you@example.com" required autocomplete="email">
@@ -68,6 +70,11 @@ export async function onRequest(context) {
   const url = new URL(request.url);
   const path = url.pathname;
 
+  /* --- Legacy URL compatibility: /downloads/ folds into the unified catalog -- */
+  if (path === "/downloads" || path === "/downloads/") {
+    return new Response(null, { status: 301, headers: { location: "/products/" } });
+  }
+
   /* --- 0. Static files never need CMS logic --------------------------------- */
   if (/\.(css|js|mjs|map|png|jpe?g|webp|gif|svg|ico|txt|xml|json|woff2?|ttf|mp4|webm)$/i.test(path)) {
     return next();
@@ -93,6 +100,13 @@ export async function onRequest(context) {
   if (path === "/" || path === "/index.html") {
     if (!content.homepage.length) return next();
     return htmlResponse(renderHomepage(content), { preview });
+  }
+
+  // Products catalog — CMS-driven when any product is published
+  if (path === "/products" || path === "/products/") {
+    const html = renderCatalog(content);
+    if (html) return htmlResponse(html, { preview });
+    return next();
   }
 
   // Product pages (+ slug-alias redirects)

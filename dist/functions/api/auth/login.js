@@ -25,6 +25,22 @@ export async function onRequest(context) {
   const email = String(data.email ?? "").trim().toLowerCase().slice(0, 120);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json({ error: "Enter a valid email address." }, 400);
 
+  // Rate limit: max 5 login requests per IP per hour (atomic D1 counter).
+  try {
+    const ip = request.headers.get("cf-connecting-ip") || "unknown";
+    const now = Date.now();
+    const rl = await env.potatoware_cms.prepare(
+      `INSERT INTO auth_rl (ip, count, window_start) VALUES (?, 1, ?)
+       ON CONFLICT(ip) DO UPDATE SET
+         count = CASE WHEN auth_rl.window_start < ? THEN auth_rl.count + 1 ELSE 1 END,
+         window_start = CASE WHEN auth_rl.window_start < ? THEN excluded.window_start ELSE auth_rl.window_start END
+       RETURNING count, window_start`
+    ).bind(ip, now, now - 3600_000, now).first();
+    if (rl && rl.count > 5) {
+      return json({ error: "Too many sign-in requests. Please wait before trying again." }, 429);
+    }
+  } catch { /* never block login on limiter failure */ }
+
   // Allowlist from settings (seeded with the owner's address).
   let allowed = ["potatochipsdeveloper@gmail.com"];
   try {

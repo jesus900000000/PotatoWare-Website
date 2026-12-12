@@ -30,6 +30,7 @@ export async function onRequest(context) {
 
   try {
     if (resource === "overview") return await overview(env);
+    if (resource === "categories") return await categories(context, email, method, id);
     if (resource === "products") return await products(context, email, method, id);
     if (resource === "sections") return await sections(context, email, method, id);
     if (resource === "pages") return await pages(context, email, method, id);
@@ -63,6 +64,56 @@ async function overview(env) {
     db.prepare("SELECT ts, actor, action, target FROM audit_log ORDER BY id DESC LIMIT 12").all(),
   ]);
   return json({ products: p.results, sections: s.n, pages: pg.results, media: m, recentAudit: a.results });
+}
+
+/* ----------------------------------------------------------- categories */
+
+async function categories(context, email, method, id) {
+  const { env, request } = context;
+  const db = env.potatoware_cms;
+
+  if (method === "GET") {
+    const r = await db.prepare("SELECT * FROM categories ORDER BY sort_order").all();
+    return json({ categories: r.results });
+  }
+
+  const body = await readJson(request);
+
+  if (method === "POST") {
+    const slug = cleanSlug(body.slug || body.name);
+    if (!slug) return json({ error: "A URL slug is required" }, 400);
+    const exists = await db.prepare("SELECT id FROM categories WHERE slug = ?").bind(slug).first();
+    if (exists) return json({ error: "That category slug already exists" }, 409);
+    const maxRow = await db.prepare("SELECT COALESCE(MAX(sort_order), -1) m FROM categories").first();
+    await db.prepare("INSERT INTO categories (slug, name, description, sort_order) VALUES (?, ?, ?, ?)")
+      .bind(slug, cleanText(body.name || slug, 80), cleanText(body.description, 300), Number(maxRow.m) + 1).run();
+    await audit(env, email, "category.create", slug);
+    invalidate();
+    return json({ ok: true, slug });
+  }
+
+  if (method === "PUT" && id) {
+    const sets = []; const vals = [];
+    if (body.name !== undefined) { sets.push("name = ?"); vals.push(cleanText(body.name, 80)); }
+    if (body.description !== undefined) { sets.push("description = ?"); vals.push(cleanText(body.description, 300)); }
+    if (!sets.length) return json({ error: "Nothing to update" }, 400);
+    await db.prepare(`UPDATE categories SET ${sets.join(", ")} WHERE slug = ?`).bind(...vals, id).run();
+    await audit(env, email, "category.update", id);
+    invalidate();
+    return json({ ok: true });
+  }
+
+  if (method === "DELETE" && id) {
+    // Refuse when a published product still uses the category.
+    const refs = await db.prepare("SELECT COUNT(*) n FROM products WHERE status='published' AND json_extract(data, '$.category') = ?").bind(id).first();
+    if (refs && refs.n > 0) return json({ error: "A published product still uses this category." }, 409);
+    await db.prepare("DELETE FROM categories WHERE slug = ?").bind(id).run();
+    await audit(env, email, "category.delete", id);
+    invalidate();
+    return json({ ok: true });
+  }
+
+  return json({ error: "Not found" }, 404);
 }
 
 /* ------------------------------------------------------------- products */

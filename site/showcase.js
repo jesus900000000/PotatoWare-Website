@@ -33,6 +33,8 @@
 
     var interval = Math.max(2000, Number(root.dataset.interval) || 5000);
     var fade = Math.max(150, Number(root.dataset.fade) || 900);
+    var autoplay = root.dataset.autoplay !== "false";
+    if (!autoplay) { var pb0 = root.querySelector(".pw-pause"); if (pb0) pb0.style.display = "none"; }
     root.querySelectorAll(".pw-slide").forEach(function (s) { s.style.transitionDuration = fade + "ms"; });
 
     var idx = 0;
@@ -50,7 +52,7 @@
 
     function tick() { go(idx + 1, false); }
 
-    function canRun() { return !paused && !offscreen && !hoverPause && !reducedMotion; }
+    function canRun() { return autoplay && !paused && !offscreen && !hoverPause && !reducedMotion; }
 
     function restart() {
       stop();
@@ -101,25 +103,54 @@
     if (root.dataset.pwInit) return;
     root.dataset.pwInit = "1";
 
+    var mode = root.dataset.mode || "replica";
     var slider = root.querySelector("#pdo-slider");
     var pctLabel = root.querySelector("#pdo-pct");
-    var overlay = root.querySelector(".pw-demo-overlay");
+    var panel = root.querySelector(".pw-demo-overlay") || root.querySelector(".pw-demo-panel");
     var themeBtn = root.querySelector("#pdo-theme");
     var resetBtn = root.querySelector("#pdo-reset");
-    if (!slider || !overlay) return;
+    if (!panel) return;
 
-    var START = 95;   // transparency when the section first appears
+    /* ---- CMS-configurable geometry (asset modes and replica alike) ---- */
+    var widthPx = Math.max(160, Math.min(560, Number(root.dataset.width) || 300));
+    panel.style.width = "min(" + widthPx + "px, 78%)";
+    var ox = Number(root.dataset.ox ?? 18), oy = Number(root.dataset.oy ?? 18);
+    if (root.dataset.align === "left") { panel.style.left = ox + "px"; panel.style.right = "auto"; }
+    else { panel.style.right = ox + "px"; panel.style.left = "auto"; }
+    var valign = root.dataset.valign || "top";
+    if (valign === "middle") { panel.style.top = "50%"; panel.style.transform = "translateY(-50%)"; panel.style.bottom = "auto"; }
+    else if (valign === "bottom") { panel.style.bottom = oy + "px"; panel.style.top = "auto"; }
+    else { panel.style.top = oy + "px"; panel.style.bottom = "auto"; }
+
+    /* ---- theme asset swapping for crossfade/layers modes ---- */
+    var imgs = Array.prototype.slice.call(panel.querySelectorAll(".pdp-img"));
+    function setTheme(theme) {
+      root.dataset.theme = theme;
+      if (mode === "replica") return;
+      imgs.forEach(function (img, i) {
+        // order matches renderer: [transparent|bg, solid|fg] per active theme
+        var cls = img.className;
+        var key = mode === "crossfade"
+          ? (cls.indexOf("pdp-solid") >= 0 ? "solid" : "transparent")
+          : (cls.indexOf("pdp-bgimg") >= 0 ? "bg" : "fg");
+        var url = root.dataset[theme + "-" + key] || root.dataset["dark-" + key];
+        if (url) img.src = url;
+      });
+    }
+
+    var START = Math.max(0, Math.min(100, Number(root.dataset.default ?? 95)));
     var END = 0;      // fully solid at the end of the scroll pass
+    var scrollAnim = root.dataset.scrollanim !== "0";
     var manual = false;
     var current = START;
 
     function apply(pct, fromScroll) {
       pct = Math.max(0, Math.min(100, Math.round(pct)));
       current = pct;
-      slider.value = String(pct);
+      if (slider) slider.value = String(pct);
       if (pctLabel) pctLabel.textContent = pct + "%";
-      // Background opacity is the inverse of transparency; text stays opaque.
-      overlay.style.setProperty("--pdo-alpha", ((100 - pct) / 100).toFixed(3));
+      // Background opacity is the inverse of transparency; foreground stays opaque.
+      panel.style.setProperty("--pdo-alpha", ((100 - pct) / 100).toFixed(3));
       root.classList.toggle("pw-demo-solid", pct < 25);
     }
 
@@ -141,7 +172,7 @@
     }
 
     // Manual interaction takes precedence — the slider never fights the visitor.
-    slider.addEventListener("input", function () { manual = true; apply(Number(slider.value), false); });
+    if (slider) slider.addEventListener("input", function () { manual = true; apply(Number(slider.value), false); });
 
     if (resetBtn) {
       resetBtn.addEventListener("click", function () {
@@ -170,7 +201,7 @@
     if (themeBtn) {
       themeBtn.addEventListener("click", function () {
         var dark = root.dataset.theme !== "light";
-        root.dataset.theme = dark ? "light" : "dark";
+        setTheme(dark ? "light" : "dark");
         themeBtn.textContent = dark ? "☀️" : "🌙";
         themeBtn.setAttribute("aria-label", dark ? "Switch overlay to dark theme" : "Switch overlay to light theme");
       });
@@ -179,6 +210,7 @@
     // Scroll-driven animation via rAF-throttled scroll listener.
     var ticking = false;
     function onScroll() {
+      if (!scrollAnim) return;
       if (ticking) return;
       ticking = true;
       requestAnimationFrame(function () { syncFromScroll(); ticking = false; });
@@ -187,9 +219,11 @@
     window.addEventListener("resize", onScroll, { passive: true });
 
     // Mark manual state visually so the replay affordance is discoverable.
-    slider.addEventListener("pointerdown", function () { root.classList.add("pw-demo-manual"); });
+    if (slider) slider.addEventListener("pointerdown", function () { root.classList.add("pw-demo-manual"); });
 
-    if (reducedMotion) apply(40, false); else syncFromScroll();
+    apply(START, true);
+    if (!scrollAnim || reducedMotion) { if (reducedMotion && scrollAnim) apply(Math.min(40, START), false); }
+    else syncFromScroll();
   }
 
   /* --------------------------------------------------------------- boot */

@@ -14,11 +14,12 @@ export function invalidate() { contentCache = null; }
 export async function getContent(env) {
   if (contentCache && Date.now() - contentCache.at < CACHE_TTL_MS) return contentCache;
   const db = env.potatoware_cms;
-  const [sections, products, pages, settings] = await Promise.all([
+  const [sections, products, pages, settings, categories] = await Promise.all([
     db.prepare("SELECT type, data, visible FROM homepage_sections WHERE visible = 1 ORDER BY sort_order").all(),
     db.prepare("SELECT slug, name, status, data, old_slugs FROM products").all(),
     db.prepare("SELECT slug, title, status, data FROM pages").all(),
     db.prepare("SELECT key, value FROM settings").all(),
+    db.prepare("SELECT slug, name FROM categories ORDER BY sort_order").all().catch(() => ({ results: [] })),
   ]);
   const productMap = {};
   for (const p of products.results) {
@@ -39,6 +40,7 @@ export async function getContent(env) {
     products: productMap,
     pages: pageMap,
     settings: settingsMap,
+    categories: (categories.results || []).map((c) => ({ slug: c.slug, name: c.name })),
   };
   return contentCache;
 }

@@ -20,9 +20,9 @@ const TURNSTILE_SITEKEY = process.env.PW_TURNSTILE_SITEKEY || "";
 
 /* ------------------------------------------------------------------ layout */
 
+// Unified navigation (Phase 5.1): Products is the single catalog + download hub.
 const NAV = [
   ["Products", "/products/"],
-  ["Download", "/download/"],
   ["Docs", "/docs/"],
   ["Support", "/support/"],
   ["About", "/about/"],
@@ -161,7 +161,7 @@ const home = layout({
   <h1>Software, thoughtfully built.</h1>
   <p class="sub">Free, lightweight applications that respect your privacy. No accounts. No bloat. No ads inside our apps.</p>
   <div class="hero-cta">
-    <a class="btn primary" href="/download/">Download</a>
+    <a class="btn primary" href="/products/hypixelstattracker/">Get HypixelStatTracker</a>
     <a class="btn secondary" href="/products/">Explore products</a>
   </div>
   <div class="hero-img reveal">
@@ -350,22 +350,26 @@ ${adSlot("product-mid")}
 `,
 });
 
+// Download hub — kept as a stable URL (footer + legacy links) but no longer a
+// primary nav item. Honest availability: the first public desktop release has
+// not been published yet, so no direct installer links are shown.
 const download = layout({
   title: "Download — PotatoWare",
-  desc: "Download HypixelStatTracker for Windows — installer and portable executable, with checksums and automatic updates.",
-  active: "Download",
+  desc: "Get HypixelStatTracker — Windows desktop application and web app. Free, no account required.",
+  active: "Products",
   body: `
-${pageHead("Download", 'HypixelStatTracker <strong>v1.7.0</strong> for Windows 10/11 (x64). Free, no account required.')}
+${pageHead("Download", 'HypixelStatTracker <strong>v1.7.0</strong> — free, no account required.')}
 <div class="wrap"><div class="grid cols-2 mt-3">
   <div class="card reveal">
-    <h3 style="margin-top:0">Installer</h3>
-    <p class="small muted">Recommended. Installs per-user, adds start-menu shortcuts, and keeps your data across upgrades.</p>
-    <a class="btn primary" href="https://downloads.potatoware.com/">Download installer (.exe)</a>
+    <h3 style="margin-top:0">Windows desktop</h3>
+    <p class="small muted">Installer + portable executable for Windows 10/11 (x64), with checksums and automatic updates.</p>
+    <span class="badge soon" title="First public release pending — no download link is published yet">First public release coming soon</span>
+    <p class="small muted mt-2" style="margin-bottom:0">The first public desktop release is awaiting final approval. No broken links are posted while that is pending.</p>
   </div>
   <div class="card reveal">
-    <h3 style="margin-top:0">Portable</h3>
-    <p class="small muted">Single executable — no installation. Runs from anywhere; data still persists in %APPDATA%.</p>
-    <a class="btn secondary" href="https://github.com/jesus900000000/PotatoWare-Releases/releases/latest/download/HypixelStatTracker-Portable-1.7.0.exe">Download portable (.exe)</a>
+    <h3 style="margin-top:0">Web app — available now</h3>
+    <p class="small muted">The same dashboard in your browser. No install, no account.</p>
+    <a class="btn primary" href="https://hypixel.potatoware.com">Open the web app</a>
   </div>
 </div></div>
 
@@ -377,9 +381,8 @@ ${pageHead("Download", 'HypixelStatTracker <strong>v1.7.0</strong> for Windows 1
 <section class="band band-tight"><div class="wrap-narrow">
   <h2 style="font-size:1.3rem">Automatic updates</h2>
   <p class="muted small">The installed app checks for updates and offers them in <em>Settings → About</em>. Your favorites, watchlists, goals and settings survive every upgrade.</p>
-  <h2 style="font-size:1.3rem;margin-top:32px">Prefer your browser?</h2>
-  <p><a class="btn secondary" href="https://hypixel.potatoware.com">Open the HypixelStatTracker web app →</a></p>
-  <p class="small"><a href="https://github.com/jesus900000000/PotatoWare-Releases/releases">Browse the full release history →</a></p>
+  <h2 style="font-size:1.3rem;margin-top:32px">Release feed</h2>
+  <p class="small"><a href="https://github.com/jesus900000000/PotatoWare-Releases/releases">Browse the release history on GitHub →</a></p>
 </div></section>
 
 ${adSlot("download-mid")}
@@ -725,6 +728,12 @@ if (fs.existsSync(adminHtmlPath)) {
     fs.writeFileSync(path.join(dir, "shell.js"), moduleSrc);
   }
 }
+
+// Legacy URL compatibility: /downloads/ (and a couple of common variants) fold
+// into the unified Products catalog. downloads.potatoware.com and all direct
+// release/update-feed URLs are untouched.
+fs.writeFileSync(path.join(DIST, "_redirects"),
+  `/downloads/ /products/ 301!\n`);
 
 // ads.txt — template only. A real publisher ID must be added after AdSense approval.
 fs.writeFileSync(path.join(DIST, "ads.txt"),

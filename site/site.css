@@ -476,6 +476,31 @@ body.ads-enabled .ad-slot { display: block; }
 .pdo-theme:hover, .pdo-reset:hover { background: rgba(255, 255, 255, 0.2); }
 .pw-demo-manual .pdo-reset { box-shadow: inset 0 0 0 1px var(--accent); }
 
+/* Asset-driven demo layers (crossfade / layers modes) */
+.pw-demo-panel { position: absolute; --pdo-alpha: 0.95; border-radius: 14px; }
+.pdp-img { display: block; width: 100%; height: auto; border-radius: 14px; user-select: none; -webkit-user-drag: none; }
+.pdp-solid, .pdp-bgimg {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  opacity: var(--pdo-alpha); transition: opacity 0.12s linear;
+}
+
+/* ------------------------------------------------- products catalog */
+
+.cat-card { text-align: left; display: flex; flex-direction: column; }
+.cat-cover {
+  width: 100%; aspect-ratio: 16 / 9.5; object-fit: cover; object-position: top center;
+  border-radius: 12px; background: #0b0b0d; box-shadow: var(--shadow-lg);
+}
+.platforms { display: inline-flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.plat {
+  font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--ink-2); border: 1px solid var(--hairline);
+  padding: 3px 9px; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px;
+}
+.badge.soon { color: var(--ink-3); border-style: dashed; }
+.cat-filters .cat-filter { cursor: pointer; background: none; font-family: inherit; }
+.cat-filters .cat-filter.active { color: var(--ink); border-color: var(--ink-2); }
+
 /* ------------------------------------------------------------ CMS prose */
 
 .cms-prose { line-height: 1.6; }

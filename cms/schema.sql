@@ -99,6 +99,13 @@ CREATE TABLE IF NOT EXISTS sessions (
   expires_at INTEGER NOT NULL
 );
 
+-- Admin login requests: atomic per-IP counter (same pattern as contact_rl)
+CREATE TABLE IF NOT EXISTS auth_rl (
+  ip TEXT PRIMARY KEY,
+  count INTEGER NOT NULL DEFAULT 0,
+  window_start INTEGER NOT NULL
+);
+
 -- Contact form: atomic per-IP counter (single SQLite statement = concurrency-safe)
 CREATE TABLE IF NOT EXISTS contact_rl (
   ip TEXT PRIMARY KEY,
