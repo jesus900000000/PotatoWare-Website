@@ -52,6 +52,7 @@ export function layout({ title, desc, path = "/", body, settings = {}, noindex =
 <meta property="og:url" content="${DOMAIN}${path}">
 <meta property="og:image" content="${DOMAIN}/assets/img/brand/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="google-adsense-account" content="ca-pub-3782229077625019">
 ${noindex ? '<meta name="robots" content="noindex, nofollow">\n' : ""}<link rel="icon" type="image/png" sizes="32x32" href="/assets/img/brand/favicon-32.png">
 <link rel="apple-touch-icon" href="/assets/img/brand/favicon-180.png">
 <link rel="stylesheet" href="/assets/css/site.css">

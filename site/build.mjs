@@ -39,10 +39,15 @@ function hashFile(rel) {
 const CSS_H = hashFile("site.css");
 const JS_H = hashFile("site.js");
 
+// Google AdSense publisher (issued 2026-12-12). The ca-pub ID is public by design:
+// it appears in the verification meta tag and ads.txt. Ads stay DISABLED until
+// Google approves the site — adsEnabled below is the master gate.
+const ADSENSE_PUB = "ca-pub-3782229077625019";
+
 // Runtime config (contact email + optional Turnstile site key baked at build time)
 const configJs = `window.POTATOWARE_CONFIG = {
   adsEnabled: false,          // master feature flag — keep false until AdSense approval
-  adsenseClient: "",          // e.g. "ca-pub-XXXXXXXXXXXXXXXX" once issued
+  adsenseClient: "${ADSENSE_PUB}", // configured; inert while adsEnabled is false
   analyticsEnabled: false,    // no analytics before privacy review
   contactEmail: "${SUPPORT_EMAIL}",
   turnstileSiteKey: "${TURNSTILE_SITEKEY}",
@@ -70,6 +75,7 @@ function layout({ title, desc, active = "", body, jsonLd = "" }) {
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/brand/favicon-32.png">
 <link rel="apple-touch-icon" href="/assets/img/brand/favicon-180.png">
+<meta name="google-adsense-account" content="${ADSENSE_PUB}">
 ${process.env.PW_GOOGLE_VERIFY ? `<meta name="google-site-verification" content="${process.env.PW_GOOGLE_VERIFY}">\n` : ""}<link rel="stylesheet" href="/assets/css/site-${CSS_H}.css">
 <script src="/assets/js/config-${CFG_H}.js"></script>
 ${jsonLd}
@@ -735,9 +741,10 @@ if (fs.existsSync(adminHtmlPath)) {
 fs.writeFileSync(path.join(DIST, "_redirects"),
   `/downloads/ /products/ 301!\n`);
 
-// ads.txt — template only. A real publisher ID must be added after AdSense approval.
+// ads.txt — authorized-sellers declaration for the issued publisher ID.
+// Listing the entry does NOT enable ads; ad delivery stays gated by adsEnabled.
 fs.writeFileSync(path.join(DIST, "ads.txt"),
-  "# PotatoWare ads.txt\n# Add the line below once Google AdSense issues a publisher ID:\n# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0\n");
+  `# PotatoWare ads.txt — authorized sellers only.\ngoogle.com, ${ADSENSE_PUB.replace(/^ca-/, "")}, DIRECT, f08c47fec0942fa0\n`);
 
 // robots + sitemap
 const urls = Object.keys(PAGES).map((p) => (p === "index.html" ? "/" : "/" + p));
