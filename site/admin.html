@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>PotatoWare Studio</title>
+<style>
+:root{
+  --bg:#000;--panel:#0c0c0e;--panel-2:#131316;--line:rgba(255,255,255,.1);
+  --ink:#f5f5f7;--ink-2:#a1a1a6;--ink-3:#6e6e73;--accent:#3ddc84;
+  --err:#ff6b5e;--ok:#3ddc84;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI Variable Display","Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,"Cascadia Code",Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit}
+
+/* layout */
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;height:56px;padding:0 20px;background:rgba(0,0,0,.8);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.topbar .logo{display:flex;align-items:center;gap:10px;font-weight:600}
+.topbar .logo img{width:26px;height:26px;border-radius:7px}
+.topbar .who{margin-left:auto;color:var(--ink-2);font-size:.85rem}
+.shell{display:flex;min-height:calc(100vh - 56px)}
+.side{width:210px;flex:none;border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:2px}
+.side button{display:block;width:100%;text-align:left;background:none;border:none;color:var(--ink-2);font-size:.92rem;padding:9px 14px;border-radius:10px;cursor:pointer}
+.side button:hover{color:var(--ink);background:rgba(255,255,255,.05)}
+.side button.active{color:var(--ink);background:rgba(255,255,255,.09);font-weight:600}
+.main{flex:1;padding:30px 34px;max-width:1080px;min-width:0}
+@media(max-width:820px){.shell{flex-direction:column}.side{width:auto;flex-direction:row;overflow-x:auto;border-right:none;border-bottom:1px solid var(--line)}.main{padding:20px 16px}}
+
+/* primitives */
+h1{font-size:1.5rem;letter-spacing:-.02em;margin:0 0 4px}
+.sub{color:var(--ink-2);margin:0 0 26px;font-size:.92rem}
+.btn{display:inline-flex;align-items:center;gap:6px;border:none;cursor:pointer;border-radius:999px;padding:9px 18px;font-size:.88rem;font-weight:500;background:#f5f5f7;color:#000;transition:transform .15s}
+.btn:hover{transform:scale(1.03)}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.btn.danger{background:transparent;color:var(--err);box-shadow:inset 0 0 0 1px rgba(255,107,94,.4)}
+.btn.sm{padding:6px 13px;font-size:.8rem}
+.btn:disabled{opacity:.4;cursor:default;transform:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:720px){.grid2{grid-template-columns:1fr}}
+label.f{display:block;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);margin:12px 0 5px}
+input[type=text],input[type=email],input[type=number],input[type=url],select,textarea{
+  width:100%;background:var(--panel-2);color:var(--ink);border:1px solid var(--line);border-radius:10px;
+  padding:10px 12px;font-family:inherit;font-size:.92rem}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ink-3)}
+textarea{min-height:90px;resize:vertical}
+textarea.mono,input.mono{font-family:var(--mono);font-size:.82rem}
+.badge{display:inline-block;font-size:.66rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:3px 10px;border-radius:999px;border:1px solid var(--line);color:var(--ink-2)}
+.badge.pub{color:var(--accent);border-color:rgba(61,220,132,.4)}
+.badge.arch{color:var(--ink-3)}
+.muted{color:var(--ink-2)}.small{font-size:.85rem}.faint{color:var(--ink-3)}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.status{min-height:1.4em;font-size:.85rem;margin-top:10px}
+.status.ok{color:var(--ok)}.status.err{color:var(--err)}
+.list-item{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:var(--panel)}
+.list-item .grow{flex:1;min-width:0}
+.list-item .title{font-weight:600}
+.iconbtn{background:none;border:none;color:var(--ink-2);cursor:pointer;font-size:.95rem;padding:4px 7px;border-radius:8px}
+.iconbtn:hover{color:var(--ink);background:rgba(255,255,255,.08)}
+.empty{color:var(--ink-3);padding:26px;text-align:center;border:1px dashed var(--line);border-radius:12px}
+
+/* media grid */
+.mediagrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.mediaitem{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
+.mediaitem img{width:100%;height:110px;object-fit:cover;background:#0a0a0c;display:block}
+.mediaitem .mi-body{padding:9px 10px}
+.mediaitem input{margin-top:6px;padding:6px 8px;font-size:.78rem}
+.dropzone{border:1.5px dashed rgba(255,255,255,.25);border-radius:14px;padding:30px;text-align:center;color:var(--ink-2);cursor:pointer;margin-bottom:18px;transition:border-color .2s,background .2s}
+.dropzone.over{border-color:var(--accent);background:rgba(61,220,132,.05)}
+
+/* section editor */
+.sec-editor{border-top:1px solid var(--line);margin-top:10px;padding-top:6px;display:none}
+.sec-editor.open{display:block}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <span class="logo"><img src="/assets/img/brand/favicon-64.png" alt="">PotatoWare Studio</span>
+  <a class="btn ghost sm" href="/" target="_blank" rel="noopener">View site ↗</a>
+  <span class="who" id="who"></span>
+  <button class="btn ghost sm" id="logout">Sign out</button>
+</div>
+<div class="shell">
+  <nav class="side" id="side">
+    <button data-v="overview" class="active">Overview</button>
+    <button data-v="products">Products</button>
+    <button data-v="homepage">Homepage</button>
+    <button data-v="pages">Pages</button>
+    <button data-v="media">Media library</button>
+    <button data-v="releases">Releases</button>
+    <button data-v="settings">Settings</button>
+  </nav>
+  <main class="main" id="view"></main>
+</div>
+
+<script>
+"use strict";
+/* ---------------------------------------------------------------- helpers */
+const $ = (s, r) => (r || document).querySelector(s);
+const view = $("#view");
+let STATUS_EL = null;
+
+function esc(v){return String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+async function api(path, opts={}){
+  const o = {headers:{}, ...opts};
+  if (o.method && o.method !== "GET") o.headers["x-pw-admin"] = "1";
+  if (o.body && typeof o.body === "object" && !(o.body instanceof FormData)) {
+    o.headers["content-type"] = "application/json";
+    o.body = JSON.stringify(o.body);
+  }
+  const r = await fetch("/api/admin/" + path, o);
+  let b; try { b = await r.json(); } catch { b = {error:"Invalid server response"}; }
+  if (!r.ok) throw Object.assign(new Error(b.error || ("HTTP " + r.status)), {status:r.status});
+  return b;
+}
+function status(msg, ok=true){
+  if(!STATUS_EL) return;
+  STATUS_EL.textContent = msg;
+  STATUS_EL.className = "status " + (ok?"ok":"err");
+  clearTimeout(status._t);
+  status._t = setTimeout(()=>{STATUS_EL.textContent="";},6000);
+}
+function field(label, val, opts={}){
+  const t = opts.type || "text";
+  const v = esc(val ?? "");
+  if (t === "textarea") return `<label class="f">${esc(label)}</label><textarea data-k="${opts.k}" class="${opts.mono?"mono":""}" ${opts.rows?`rows="${opts.rows}"`:""}>${v}</textarea>`;
+  if (t === "select") {
+    const o = opts.options.map(([ov,ol])=>`<option value="${esc(ov)}"${String(val)===ov?" selected":""}>${esc(ol)}</option>`).join("");
+    return `<label class="f">${esc(label)}</label><select data-k="${opts.k}">${o}</select>`;
+  }
+  return `<label class="f">${esc(label)}</label><input type="${t}" data-k="${opts.k}" value="${v}" ${opts.ph?`placeholder="${esc(opts.ph)}"`:""}> `;
+}
+function collect(root){
+  const out = {};
+  root.querySelectorAll("[data-k]").forEach(el=>{ out[el.dataset.k] = el.value; });
+  return out;
+}
+const lines = (txt)=> txt.split("\n").map(s=>s.trim()).filter(Boolean);
+
+/* ---------------------------------------------------------------- views */
+
+async function vOverview(){
+  const d = await api("overview");
+  const cnt = (arr,k)=> (arr.find(x=>x.status===k)||{}).n || 0;
+  view.innerHTML = `
+    <h1>Overview</h1><p class="sub">PotatoWare Studio — manage the website without touching code.</p>
+    <div class="grid2">
+      <div class="card"><span class="badge pub">${cnt(d.products,"published")} published</span> <span class="badge">${cnt(d.products,"draft")} draft</span> <span class="badge arch">${cnt(d.products,"archived")} archived</span><p class="small muted" style="margin:12px 0 0">Products in the catalog.</p></div>
+      <div class="card"><span class="badge">${d.sections} homepage sections</span><p class="small muted" style="margin:12px 0 0">Sections currently composing the homepage.</p></div>
+      <div class="card"><span class="badge pub">${cnt(d.pages,"published")} published pages</span> <span class="badge">${cnt(d.pages,"draft")} draft</span><p class="small muted" style="margin:12px 0 0">Custom CMS pages.</p></div>
+      <div class="card"><span class="badge">${d.media.n} media files · ${(d.media.bytes/1048576).toFixed(1)} MB</span><p class="small muted" style="margin:12px 0 0">Uploaded images in the library.</p></div>
+    </div>
+    <h1 style="font-size:1.1rem;margin-top:26px">Recent activity</h1>
+    <div class="card" style="padding:8px 14px"><table><tr><th>When</th><th>Action</th><th>Target</th></tr>
+      ${(d.recentAudit||[]).map(a=>`<tr><td class="faint small">${new Date(a.ts).toLocaleString()}</td><td>${esc(a.action)}</td><td class="muted small">${esc(a.target)}</td></tr>`).join("") || '<tr><td colspan="3" class="faint">No activity yet.</td></tr>'}
+    </table></div>`;
+}
+
+/* ---- products */
+const PROD_FIELDS = [
+  ["shortDescription","Short description (product cards, meta)", "textarea"],
+  ["longDescription","Long description", "textarea"],
+  ["versionBadge","Version badge (e.g. v1.7.0 · Windows & Web · Free)"],
+  ["downloadHref","Download button URL"],
+  ["webAppHref","Web app button URL"],
+  ["docsHref","Documentation link"],
+  ["screenshots","Screenshot paths — one per line (/assets/… or media:ID)", "textarea"],
+  ["requirements","Requirements & privacy lines — one per line", "textarea"],
+  ["featureGroups","Feature groups (JSON: [{title, items:[…]}])", "textarea"],
+  ["disclaimer","Disclaimer / notice"],
+  ["seoTitle","SEO title"],
+  ["seoDescription","SEO description", "textarea"],
+];
+
+async function vProducts(slug){
+  if (slug) return vProductEdit(slug);
+  const d = await api("products");
+  view.innerHTML = `
+    <div class="row" style="justify-content:space-between"><div><h1>Products</h1><p class="sub">Catalog entries. Drafts are never visible publicly.</p></div>
+    <button class="btn" id="newprod">+ New product</button></div>
+    <div id="plist">${d.products.length ? d.products.map(p=>`
+      <div class="list-item"><div class="grow"><div class="title">${esc(p.name)}</div><div class="faint small">/products/${esc(p.slug)}/ · updated ${new Date(p.updated_at).toLocaleDateString()}</div></div>
+      <span class="badge ${p.status==="published"?"pub":p.status==="archived"?"arch":""}">${esc(p.status)}</span>
+      <button class="btn ghost sm" data-edit="${esc(p.slug)}">Edit</button></div>`).join("") : '<div class="empty">No products yet.</div>'}</div>
+    <div class="status" id="st"></div>`;
+  STATUS_EL = $("#st");
+  $("#newprod").onclick = ()=> vProductNew();
+  view.querySelectorAll("[data-edit]").forEach(b=> b.onclick = ()=> vProductEdit(b.dataset.edit));
+}
+
+function prodForm(p={}){
+  const d = p.data || {};
+  return `
+    <div class="grid2">
+      ${field("Name", p.name, {k:"name"})}
+      ${p.slug ? field("URL slug (changing keeps old URLs working via redirect)", p.slug, {k:"slug", mono:true}) : field("URL slug", "", {k:"slug", ph:"my-new-product", mono:true})}
+    </div>
+    ${PROD_FIELDS.map(([k,label,type])=>{
+      let val = d[k];
+      if (Array.isArray(val)) val = k==="featureGroups" ? JSON.stringify(val,null,1) : val.join("\n");
+      return field(label, val ?? "", {k:"d."+k, type: type||"text", rows:4});
+    }).join("")}
+    <div class="row" style="margin-top:18px">
+      <button class="btn" id="save">Save</button>
+      ${p.slug?`<button class="btn ghost" id="pub">${p.status==="published"?"Unpublish":"Publish"}</button>`:""}
+      ${p.slug?`<button class="btn ghost" id="prev" ${p.status!=="published"?"disabled title=\"Draft — publish or use preview\"":""}>Preview ↗</button>`:""}
+      ${p.slug?`<button class="btn ghost" id="dup">Duplicate</button>`:""}
+      ${p.slug&&p.status!=="archived"?`<button class="btn danger" id="arch">Archive</button>`:""}
+    </div>
+    <div class="status" id="st"></div>`;
+}
+
+function readProdForm(root){
+  const f = collect(root);
+  const data = {};
+  for (const [k] of PROD_FIELDS) {
+    let v = f["d."+k];
+    if (v === undefined || v === "") continue;
+    if (k === "screenshots" || k === "requirements") data[k] = lines(v);
+    else if (k === "featureGroups") { try { data[k] = JSON.parse(v); } catch { throw new Error("Feature groups must be valid JSON"); } }
+    else data[k] = v;
+  }
+  return {name:f.name, slug:f.slug, data};
+}
+
+async function vProductNew(){
+  view.innerHTML = `<h1>New product</h1><p class="sub">Created as a draft — nothing is public until you publish.</p>` + prodForm({}) ;
+  STATUS_EL = $("#st");
+  $("#save").onclick = async ()=>{
+    try{
+      const b = readProdForm(view);
+      if(!b.slug) throw new Error("A URL slug is required");
+      const r = await api("products",{method:"POST",body:b});
+      status("Created draft /products/"+r.slug+"/"); vProductEdit(r.slug);
+    }catch(e){status(e.message,false)}
+  };
+}
+
+async function vProductEdit(slug){
+  const d = await api("products/"+encodeURIComponent(slug));
+  const p = d.product;
+  view.innerHTML = `<h1>${esc(p.name)}</h1><p class="sub">Status: <span class="badge ${p.status==="published"?"pub":""}">${esc(p.status)}</span></p>` + prodForm(p);
+  STATUS_EL = $("#st");
+  const root = view;
+  $("#save").onclick = async ()=>{
+    try{
+      const b = readProdForm(root);
+      await api("products/"+encodeURIComponent(slug),{method:"PUT",body:{name:b.name,data:{...b.data,slug:b.slug}}});
+      status("Saved. Public pages update within ~1 minute.");
+      setTimeout(()=>vProductEdit(b.slug||slug),800);
+    }catch(e){status(e.message,false)}
+  };
+  if($("#pub")) $("#pub").onclick = async ()=>{
+    try{ await api("products/"+encodeURIComponent(slug),{method:"PUT",body:{status:p.status==="published"?"draft":"published"}}); status(p.status==="published"?"Unpublished.":"Published — live within ~1 minute."); vProductEdit(slug);}catch(e){status(e.message,false)}
+  };
+  if($("#prev")&&!$("#prev").disabled) $("#prev").onclick = ()=> window.open("/products/"+slug+"/?pw_preview=1","_blank");
+  if($("#dup")) $("#dup").onclick = async ()=>{
+    try{ const r = await api("products",{method:"POST",body:{duplicateOf:slug,name:p.name+" (copy)",slug:slug+"-copy"}}); status("Duplicated."); vProductEdit(r.slug);}catch(e){status(e.message,false)}
+  };
+  if($("#arch")) $("#arch").onclick = async ()=>{
+    if(!confirm("Archive this product? It disappears from the public site but is kept.")) return;
+    try{ await api("products/"+encodeURIComponent(slug),{method:"DELETE"}); status("Archived."); vProducts();}catch(e){status(e.message,false)}
+  };
+}
+
+/* ---- homepage sections */
+const SEC_TYPES = ["hero","featured","slideshow","demo","principles","announcement","imageText","cta"];
+const SEC_FIELDS = {
+  hero:[["eyebrow","Eyebrow"],["headline","Headline"],["sub","Subtitle","textarea"],["ctaPrimaryLabel","Primary button label"],["ctaPrimaryHref","Primary button URL"],["ctaSecondaryLabel","Secondary button label"],["ctaSecondaryHref","Secondary button URL"],["image","Image path or media:ID"],["imageAlt","Image alt text"]],
+  featured:[["label","Badge label (optional)"],["heading","Heading"],["sub","Subtitle","textarea"],["ctaLabel","Button label"],["ctaHref","Button URL"],["link2Label","Second link label"],["link2Href","Second link URL"],["image","Image path or media:ID"],["imageAlt","Image alt text"]],
+  slideshow:[["heading","Heading"],["sub","Subtitle","textarea"],["linkLabel","Link label"],["linkHref","Link URL"],["intervalMs","Time between slides (ms, ≥2000)"],["fadeMs","Crossfade duration (ms)"],["slides","Slides — one per line: path-or-media:ID | caption","textarea"]],
+  demo:[["heading","Heading"],["sub","Subtitle","textarea"],["background","Backdrop image path or media:ID (empty = illustrative backdrop)"],["overlayTheme","Overlay theme","select",["dark","light"]]],
+  principles:[["items","Items (JSON: [{title, text}])","textarea"]],
+  announcement:[["text","Announcement text","textarea"],["href","Optional link URL"]],
+  imageText:[["heading","Heading"],["text","Text","textarea"],["image","Image path or media:ID"],["imageAlt","Image alt text"],["linkLabel","Link label"],["linkHref","Link URL"]],
+  cta:[["heading","Heading"],["sub","Subtitle"],["ctaPrimaryLabel","Primary button label"],["ctaPrimaryHref","Primary button URL"],["ctaSecondaryLabel","Secondary button label"],["ctaSecondaryHref","Secondary button URL"]],
+};
+
+function secDataToForm(type, d){
+  const out = {...d};
+  if (type==="slideshow" && Array.isArray(d.slides)) {
+    out.slides = d.slides.map(s=> (s.mediaId?("media:"+s.mediaId):s.src) + (s.caption?(" | "+s.caption):"")).join("\n");
+  }
+  if (Array.isArray(d.items)) out.items = JSON.stringify(d.items,null,1);
+  return out;
+}
+function secFormToData(type, f){
+  const data = {};
+  for (const key of Object.keys(f)) {
+    let v = f[key];
+    if (v === "" || v === undefined) continue;
+    if (type==="slideshow" && key==="slides") {
+      data.slides = lines(v).map(l=>{ const [src,cap] = l.split("|").map(s=>s.trim()); return cap?{src,caption:cap}:{src}; }).filter(s=>s.src);
+    } else if (key==="items") { try{ data.items = JSON.parse(v);}catch{ throw new Error("Items must be valid JSON");} }
+    else if (key==="intervalMs"||key==="fadeMs") data[key] = Number(v)||undefined;
+    else data[key] = v;
+  }
+  return data;
+}
+
+async function vHomepage(){
+  const d = await api("sections");
+  view.innerHTML = `<h1>Homepage</h1><p class="sub">Sections render top to bottom. Hidden sections stay saved but are not shown.</p>
+    <div id="seclist">${d.sections.map((s,i)=>`
+      <div class="list-item" style="display:block" data-sid="${s.id}">
+        <div class="row"><span class="badge">${esc(s.type)}</span><strong class="grow">${esc(s.data.headline||s.data.heading||s.data.text||(s.type==="slideshow"?"slideshow":s.type))}</strong>
+          ${i>0?`<button class="iconbtn" data-up="${s.id}" title="Move up">↑</button>`:""}
+          ${i<d.sections.length-1?`<button class="iconbtn" data-down="${s.id}" title="Move down">↓</button>`:""}
+          <button class="iconbtn" data-vis="${s.id}" title="${s.visible?"Hide":"Show"}">${s.visible?"🙈":"👁"}</button>
+          <button class="iconbtn" data-editsec="${s.id}" title="Edit">✎</button>
+          <button class="iconbtn" data-delsec="${s.id}" title="Delete">✕</button>
+        </div>
+        <div class="sec-editor" id="se-${s.id}"></div>
+      </div>`).join("") || '<div class="empty">No sections — the static build will be shown instead.</div>'}</div>
+    <div class="row"><select id="newsectype" style="max-width:220px">${SEC_TYPES.map(t=>`<option>${t}</option>`).join("")}</select><button class="btn sm" id="addsec">+ Add section</button></div>
+    <div class="status" id="st"></div>`;
+  STATUS_EL = $("#st");
+
+  const order = d.sections.map(s=>s.id);
+  async function reorder(){ try{ await api("sections",{method:"POST",body:{order}}); status("Order saved."); }catch(e){status(e.message,false)} }
+
+  view.querySelectorAll("[data-up]").forEach(b=>b.onclick=async()=>{const id=Number(b.dataset.up);const i=order.indexOf(id);[order[i-1],order[i]]=[order[i],order[i-1]];await reorder();vHomepage();});
+  view.querySelectorAll("[data-down]").forEach(b=>b.onclick=async()=>{const id=Number(b.dataset.down);const i=order.indexOf(id);[order[i+1],order[i]]=[order[i],order[i+1]];await reorder();vHomepage();});
+  view.querySelectorAll("[data-vis]").forEach(b=>b.onclick=async()=>{try{await api("sections/"+b.dataset.vis,{method:"PUT",body:{visible:false}});status("Hidden.");vHomepage();}catch(e){status(e.message,false)}});
+  view.querySelectorAll("[data-delsec]").forEach(b=>b.onclick=async()=>{if(!confirm("Delete this section?"))return;try{await api("sections/"+b.dataset.delsec,{method:"DELETE"});status("Deleted.");vHomepage();}catch(e){status(e.message,false)}});
+
+  view.querySelectorAll("[data-editsec]").forEach(btn=>btn.onclick=()=>{
+    const s = d.sections.find(x=>String(x.id)===btn.dataset.editsec);
+    const box = $("#se-"+s.id);
+    if (box.classList.contains("open")) { box.classList.remove("open"); return; }
+    view.querySelectorAll(".sec-editor.open").forEach(e=>e.classList.remove("open"));
+    const f = secDataToForm(s.type, s.data||{});
+    box.innerHTML = `<div class="grid2">${(SEC_FIELDS[s.type]||[]).map(([k,label,type,opts])=>{
+      if(type==="select") return field(label,f[k],{k:"sf."+k,type:"select",options:opts.map(o=>[o,o])});
+      return field(label,f[k]??"",{k:"sf."+k,type:type||"text",rows:4});
+    }).join("")}</div>
+      <div class="row" style="margin-top:12px"><button class="btn sm" data-save="${s.id}">Save section</button><button class="btn ghost sm" data-show="${s.id}" ${s.visible?"disabled":""}>Show on site</button></div>`;
+    box.classList.add("open");
+    $(`[data-save="${s.id}"]`,box).onclick = async ()=>{
+      try{
+        const raw = collect(box); const flat={};
+        for(const [k,v] of Object.entries(raw)) if(k.startsWith("sf.")) flat[k.slice(3)]=v;
+        await api("sections/"+s.id,{method:"PUT",body:{data:secFormToData(s.type,flat)}});
+        status("Saved — live within ~1 minute."); vHomepage();
+      }catch(e){status(e.message,false)}
+    };
+  });
+
+  $("#addsec").onclick = async ()=>{
+    try{ await api("sections",{method:"POST",body:{type:$("#newsectype").value,data:{}}}); status("Section added at the bottom — edit it now."); vHomepage(); }
+    catch(e){status(e.message,false)}
+  };
+}
+
+/* ---- pages */
+async function vPages(slug){
+  if (slug) return vPageEdit(slug);
+  const d = await api("pages");
+  view.innerHTML = `
+    <div class="row" style="justify-content:space-between"><div><h1>Pages</h1><p class="sub">Custom pages at /your-slug/. Edits to published pages keep a revision history.</p></div>
+    <button class="btn" id="newpage">+ New page</button></div>
+    <div>${d.pages.length? d.pages.map(p=>`
+      <div class="list-item"><div class="grow"><div class="title">${esc(p.title)}</div><div class="faint small">/${esc(p.slug)}/ · updated ${new Date(p.updated_at).toLocaleDateString()}</div></div>
+      <span class="badge ${p.status==="published"?"pub":""}">${esc(p.status)}</span>
+      <button class="btn ghost sm" data-edit="${esc(p.slug)}">Edit</button></div>`).join(""):'<div class="empty">No custom pages.</div>'}</div>
+    <div class="status" id="st"></div>`;
+  STATUS_EL = $("#st");
+  $("#newpage").onclick = ()=>{ view.innerHTML = `<h1>New page</h1><p class="sub">Saved as draft until published.</p>`+pageForm({}) ; STATUS_EL=$("#st"); bindPageSave(null); };
+  view.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>vPageEdit(b.dataset.edit));
+}
+
+function pageForm(p={}){
+  const d = p.data||{};
+  return `<div class="grid2">
+      ${field("Title",p.title,{k:"title"})}
+      ${p.slug?field("URL slug","/"+p.slug+"/",{k:"_slug"}):field("URL slug","", {k:"slug",ph:"my-page",mono:true})}
+    </div>
+    <label class="f">Content (HTML — sanitized on save: p, h1–h6, ul/ol/li, a, img, strong/em, tables…)</label>
+    <textarea data-k="html" class="mono" rows="14">${esc(d.html??"")}</textarea>
+    <div class="grid2">
+      ${field("SEO title",d.seoTitle,{k:"seoTitle"})}
+      ${field("SEO description",d.seoDescription,{k:"seoDescription"})}
+    </div>
+    <div class="row" style="margin-top:16px">
+      <button class="btn" id="save">Save</button>
+      ${p.slug?`<button class="btn ghost" id="pub">${p.status==="published"?"Unpublish":"Publish"}</button>`:""}
+      ${p.slug?`<a class="btn ghost" href="/${p.slug}/?pw_preview=1" target="_blank">Preview ↗</a>`:""}
+    </div>
+    <div class="status" id="st"></div>`;
+}
+
+function bindPageSave(slug){
+  $("#save").onclick = async ()=>{
+    try{
+      const f = collect(view);
+      if (slug) await api("pages/"+encodeURIComponent(slug),{method:"PUT",body:{title:f.title,html:f.html,seoTitle:f.seoTitle,seoDescription:f.seoDescription}});
+      else { const r = await api("pages",{method:"POST",body:f}); status("Created draft."); vPageEdit(r.slug); return; }
+      status("Saved — live within ~1 minute.");
+    }catch(e){status(e.message,false)}
+  };
+}
+
+async function vPageEdit(slug){
+  const d = await api("pages/"+encodeURIComponent(slug));
+  const p = d.page;
+  view.innerHTML = `<h1>${esc(p.title)}</h1><p class="sub">Status: <span class="badge ${p.status==="published"?"pub":""}">${esc(p.status)}</span>${d.revisions.length?` · ${d.revisions.length} saved revision(s) in history`:""}</p>`+pageForm(p);
+  STATUS_EL = $("#st");
+  bindPageSave(slug);
+  if($("#pub")) $("#pub").onclick = async ()=>{
+    try{ await api("pages/"+encodeURIComponent(slug),{method:"PUT",body:{status:p.status==="published"?"draft":"published"}}); status(p.status==="published"?"Unpublished.":"Published."); vPageEdit(slug);}catch(e){status(e.message,false)}
+  };
+}
+
+/* ---- media */
+async function vMedia(){
+  const d = await api("media");
+  view.innerHTML = `<h1>Media library</h1><p class="sub">PNG, JPEG, WebP and sanitized SVG up to 3 MB each. Reference images anywhere as <code>media:ID</code>.</p>
+    <div class="dropzone" id="dz">Drop images here or click to choose (max 10 at a time)<input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/svg+xml,.svg" multiple hidden></div>
+    <div class="mediagrid">${d.media.map(m=>`
+      <div class="mediaitem"><img src="/media/${esc(m.id)}" alt="${esc(m.alt||m.filename)}" loading="lazy">
+        <div class="mi-body"><div class="small" title="${esc(m.filename)}">${esc(m.filename)}</div>
+          <div class="faint small">${(m.size/1024).toFixed(0)} KB · <code style="font-size:.7rem">media:${esc(m.id.slice(0,8))}…</code></div>
+          <input type="text" placeholder="Alt text" data-alt="${esc(m.id)}" value="${esc(m.alt)}">
+          <input type="text" placeholder="Caption" data-cap="${esc(m.id)}" value="${esc(m.caption)}">
+          <div class="row" style="margin-top:6px"><button class="btn ghost sm" data-save="${esc(m.id)}">Save</button><button class="iconbtn" data-del="${esc(m.id)}" title="Delete">🗑</button></div>
+        </div></div>`).join("") || '<div class="empty" style="grid-column:1/-1">No media uploaded yet.</div>'}</div>
+    <div class="status" id="st"></div>`;
+  STATUS_EL = $("#st");
+
+  const dz = $("#dz"), fileInput = $("#file");
+  async function upload(files){
+    if(!files||!files.length) return;
+    const fd = new FormData();
+    [...files].slice(0,10).forEach(f=>fd.append("files",f));
+    try{ status("Uploading…"); await api("media",{method:"POST",body:fd}); status("Uploaded."); vMedia(); }
+    catch(e){status(e.message,false)}
+  }
+  dz.onclick = ()=>fileInput.click();
+  fileInput.onchange = ()=>upload(fileInput.files);
+  dz.addEventListener("dragover",e=>{e.preventDefault();dz.classList.add("over");});
+  dz.addEventListener("dragleave",()=>dz.classList.remove("over"));
+  dz.addEventListener("drop",e=>{e.preventDefault();dz.classList.remove("over");upload(e.dataTransfer.files);});
+
+  view.querySelectorAll("[data-save]").forEach(b=>b.onclick=async()=>{
+    const id=b.dataset.save;
+    try{ await api("media/"+id,{method:"PUT",body:{alt:$(`[data-alt="${id}"]`,view).value,caption:$(`[data-cap="${id}"]`,view).value}}); status("Saved."); }catch(e){status(e.message,false)}
+  });
+  view.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
+    if(!confirm("Delete this image? Assets used by published content are protected."))return;
+    try{ await api("media/"+b.dataset.del,{method:"DELETE"}); status("Deleted."); vMedia(); }catch(e){status(e.message,false)}
+  });
+}
+
+/* ---- releases */
+async function vReleases(){
+  const [rel, prods] = await Promise.all([api("releases"), api("products")]);
+  view.innerHTML = `<h1>Releases</h1><p class="sub">Website release history only — publishing here never publishes executables. Desktop releases stay in GitHub Releases.</p>
+    <div class="card"><div class="grid2">
+      ${field("Product",prods.products[0]?.slug,{k:"product_slug"})}
+      ${field("Version","",{k:"version",ph:"1.8.0"})}
+      ${field("Release date","",{k:"released_on",ph:"2026-12-31"})}
+      ${field("Platform","Windows",{k:"platform"})}
+    </div>
+    <label class="f">Notes</label><textarea data-k="notes" rows="3"></textarea>
+    <div class="grid2">${field("Installer URL","",{k:"installer_url"})}${field("Portable URL","",{k:"portable_url"})}</div>
+    ${field("Checksums","",{k:"checksums",mono:true})}
+    <label class="row small" style="margin-top:10px"><input type="checkbox" data-k="is_latest" style="width:auto"> Mark as latest</label>
+    <div class="row" style="margin-top:12px"><button class="btn sm" id="addrel">Add release (draft)</button></div></div>
+    <table><tr><th>Version</th><th>Date</th><th>Status</th><th></th></tr>
+    ${rel.releases.map(r=>`<tr><td><strong>${esc(r.version)}</strong>${r.is_latest?' <span class="badge pub">latest</span>':""}</td><td>${esc(r.released_on)}</td>
+      <td><span class="badge ${r.status==="published"?"pub":""}">${esc(r.status)}</span></td>
+      <td><button class="btn ghost sm" data-pubrel="${r.id}" data-st="${esc(r.status)}">${r.status==="published"?"Unpublish":"Publish"}</button>
+      <button class="iconbtn" data-delrel="${r.id}">✕</button></td></tr>`).join("") || '<tr><td colspan="4" class="faint">No releases recorded.</td></tr>'}</table>
+    <div class="status" id="st"></div>`;
+  STATUS_EL = $("#st");
+  $("#addrel").onclick = async ()=>{
+    try{ const f=collect(view); if(!f.product_slug||!f.version) throw new Error("Product and version are required");
+      await api("releases",{method:"POST",body:{...f,is_latest:!!$('[data-k=is_latest]',view).checked}}); status("Added as draft."); vReleases(); }catch(e){status(e.message,false)}
+  };
+  view.querySelectorAll("[data-pubrel]").forEach(b=>b.onclick=async()=>{
+    try{ await api("releases/"+b.dataset.pubrel,{method:"PUT",body:{status:b.dataset.st==="published"?"draft":"published"}}); vReleases(); }catch(e){status(e.message,false)}
+  });
+  view.querySelectorAll("[data-delrel]").forEach(b=>b.onclick=async()=>{
+    if(!confirm("Delete this release entry?"))return;
+    try{ await api("releases/"+b.dataset.delrel,{method:"DELETE"}); vReleases(); }catch(e){status(e.message,false)}
+  });
+}
+
+/* ---- settings */
+async function vSettings(){
+  const d = await api("settings");
+  const site = d.settings.site || {};
+  view.innerHTML = `<h1>Settings</h1><p class="sub">Brand and site-wide content. Infrastructure secrets are never editable here.</p>
+    <div class="card"><div class="grid2">
+      ${field("Site name",site.siteName??"PotatoWare",{k:"siteName"})}
+      ${field("Contact email",site.contactEmail,{k:"contactEmail"})}
+    </div>
+    ${field("Homepage description (meta)",site.homeDescription,{k:"homeDescription"})}
+    ${field("Footer tagline",site.footerTagline,{k:"footerTagline"})}
+    ${field("Admin emails allowed to sign in — one per line",(site.adminEmails||[]).join("\n"),{k:"adminEmails",mono:true,rows:3})}
+    <label class="f">Navigation links — one per line: Label | /path/</label>
+    <textarea data-k="nav" class="mono" rows="6">${esc((site.nav||[]).map(n=>n[0]+" | "+n[1]).join("\n"))}</textarea>
+    <div class="row" style="margin-top:14px"><button class="btn" id="save">Save settings</button></div>
+    <div class="status" id="st"></div></div>`;
+  STATUS_EL = $("#st");
+  $("#save").onclick = async ()=>{
+    try{
+      const f = collect(view);
+      await api("settings",{method:"PUT",body:{site:{
+        siteName:f.siteName, contactEmail:f.contactEmail, homeDescription:f.homeDescription, footerTagline:f.footerTagline,
+        adminEmails:lines(f.adminEmails),
+        nav:lines(f.nav).map(l=>{const [a,b]=l.split("|").map(s=>s.trim());return [a,b];}).filter(n=>n[0]&&n[1]),
+      }}});
+      status("Saved — live within ~1 minute.");
+    }catch(e){status(e.message,false)}
+  };
+}
+
+/* ---------------------------------------------------------------- router */
+const VIEWS = {overview:vOverview, products:vProducts, homepage:vHomepage, pages:vPages, media:vMedia, releases:vReleases, settings:vSettings};
+let current = "overview";
+
+async function show(name, arg){
+  current = name; STATUS_EL = null;
+  document.querySelectorAll("#side button").forEach(b=>b.classList.toggle("active", b.dataset.v===name));
+  view.innerHTML = '<p class="muted">Loading…</p>';
+  try { await VIEWS[name](arg); }
+  catch(e){ view.innerHTML = `<h1>Something went wrong</h1><p class="sub">${esc(e.message)}</p>`; }
+}
+
+document.querySelectorAll("#side button").forEach(b=>b.onclick=()=>show(b.dataset.v));
+$("#logout").onclick = async ()=>{ await fetch("/api/auth/logout",{method:"POST",headers:{"x-pw-admin":"1"}}); location.href="/admin/"; };
+
+(async function init(){
+  try{ const me = await (await fetch("/api/auth/me")).json(); $("#who").textContent = me.email || ""; }catch{}
+  show("overview");
+})();
+</script>
+</body>
+</html>

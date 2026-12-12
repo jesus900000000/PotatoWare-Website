@@ -99,26 +99,55 @@ export async function onRequest(context) {
     if (!v.success) return json({ error: "Bot verification failed. Please try again." }, 403);
   }
 
-  // Per-IP rolling rate limit (5 / 24h). IP is not a perfect identity — the
-  // limit is deliberately generous enough for shared/NAT households.
+  // Per-IP rolling rate limit (5 / 24h) — ATOMIC via D1.
+  // A single SQLite UPSERT ... RETURNING statement is concurrency-safe: the
+  // database serializes writes, so truly simultaneous submissions from one IP
+  // can no longer slip past the counter (the old KV approach was eventually
+  // consistent and allowed small bursts through). IP is not a perfect identity;
+  // the limit stays generous enough for shared/NAT households.
   const ip = request.headers.get("cf-connecting-ip") || "unknown";
-  const rlKey = `rl:${ip}`;
-  const count = Number((await kvGet(env, rlKey)) || 0);
-  if (count >= PER_IP_LIMIT) {
+  const now = Date.now();
+  const WINDOW_MS = 24 * 3600 * 1000;
+  let rlRow;
+  try {
+    rlRow = await env.potatoware_cms.prepare(
+      `INSERT INTO contact_rl (ip, count, window_start) VALUES (?, 1, ?)
+       ON CONFLICT(ip) DO UPDATE SET
+         count = CASE WHEN ? - window_start >= ? THEN 1 ELSE count + 1 END,
+         window_start = CASE WHEN ? - window_start >= ? THEN excluded.window_start ELSE window_start END
+       RETURNING count`
+    ).bind(ip, now, now, WINDOW_MS, now, WINDOW_MS).first();
+  } catch {
+    return json({ error: "Submission service temporarily unavailable. Please use GitHub Issues." }, 503);
+  }
+  if ((rlRow?.count ?? 1) > PER_IP_LIMIT) {
     return json({ error: "Too many messages from your network. Please try again tomorrow, or email us directly." }, 429);
   }
 
-  // Duplicate guard: same email + same message within 10 minutes.
+  // Duplicate guard: same email + same message within 10 minutes (atomic insert).
   const cryptoKey = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email + "|" + message));
   const hash = [...new Uint8Array(cryptoKey)].slice(0, 8).map((b) => b.toString(16).padStart(2, "0")).join("");
-  const dupKey = `dup:${hash}`;
-  if (await kvGet(env, dupKey)) return json({ error: "This message was already received — no need to send it twice." }, 429);
+  try {
+    await env.potatoware_cms.batch([
+      env.potatoware_cms.prepare("DELETE FROM contact_dup WHERE created_at < ?").bind(now - DUP_WINDOW_MS),
+      env.potatoware_cms.prepare("INSERT INTO contact_dup (hash, created_at) VALUES (?, ?)").bind(hash, now),
+    ]);
+  } catch {
+    return json({ error: "This message was already received — no need to send it twice." }, 429);
+  }
 
-  // Global daily cap
+  // Global daily cap (atomic UPSERT + check).
   const day = new Date().toISOString().slice(0, 10);
-  const gKey = `global:${day}`;
-  const globalCount = Number((await kvGet(env, gKey)) || 0);
-  if (globalCount >= GLOBAL_DAILY_CAP) {
+  let gRow;
+  try {
+    gRow = await env.potatoware_cms.prepare(
+      `INSERT INTO contact_global (day, count) VALUES (?, 1)
+       ON CONFLICT(day) DO UPDATE SET count = count + 1 RETURNING count`
+    ).bind(day).first();
+  } catch {
+    return json({ error: "Submission service temporarily unavailable. Please use GitHub Issues." }, 503);
+  }
+  if ((gRow?.count ?? 1) > GLOBAL_DAILY_CAP) {
     return json({ error: "We're temporarily unable to accept messages. Please email us directly." }, 429);
   }
 
@@ -143,11 +172,9 @@ export async function onRequest(context) {
     return json({ error: "Delivery failed. Please try again later or use GitHub Issues." }, 502);
   }
 
-  // Counters are only incremented after a successful send.
-  await kvPut(env, rlKey, String(count + 1), 24 * 3600);
-  await kvPut(env, dupKey, "1", Math.ceil(DUP_WINDOW_MS / 1000));
-  await kvPut(env, gKey, String(globalCount + 1), 48 * 3600);
-
+  // Note: counters were already incremented atomically before delivery so a
+  // failed send still consumes quota — this prevents retry-storm abuse while
+  // keeping enforcement strict under concurrency.
   return json({ ok: true });
 }
 

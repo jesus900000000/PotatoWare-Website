@@ -696,12 +696,34 @@ fs.mkdirSync(path.join(DIST, "assets", "js"), { recursive: true });
 fs.copyFileSync(path.join(__dirname, "site.css"), path.join(DIST, "assets", "css", `site-${CSS_H}.css`));
 fs.copyFileSync(path.join(__dirname, "site.js"), path.join(DIST, "assets", "js", `site-${JS_H}.js`));
 
-fs.writeFileSync(path.join(DIST, "assets", "js", `config-${CFG_H}.js`), configJs);
+// Stable (unhashed) aliases — the CMS renderer in functions/lib/render.js links
+// these fixed URLs so server-rendered pages never depend on build-time hashes.
+// They are served with a short cache TTL (_headers below), so updates propagate
+// within a minute while still being edge-cached.
+fs.copyFileSync(path.join(__dirname, "site.css"), path.join(DIST, "assets", "css", "site.css"));
+fs.copyFileSync(path.join(__dirname, "site.js"), path.join(DIST, "assets", "js", "site.js"));
+fs.copyFileSync(path.join(__dirname, "showcase.js"), path.join(DIST, "assets", "js", "showcase.js"));
 
-// Cloudflare Pages Function for the contact form (rate limiting + email delivery)
-const fnSrc = path.join(__dirname, "functions");
+fs.writeFileSync(path.join(DIST, "assets", "js", `config-${CFG_H}.js`), configJs);
+fs.writeFileSync(path.join(DIST, "assets", "js", "config.js"), configJs);
+
+// Cloudflare Pages Functions (contact form, auth, admin API, CMS middleware)
+const fnSrc = path.join(ROOT, "functions");
 if (fs.existsSync(fnSrc)) {
   fs.cpSync(fnSrc, path.join(DIST, "functions"), { recursive: true });
+}
+
+// PotatoWare Studio admin shell — the SPA source lives in site/admin.html and is
+// embedded as a JS module so functions/admin/index.js can serve it. Generated
+// into BOTH the source functions dir (for local dev builds) and dist.
+const adminHtmlPath = path.join(__dirname, "admin.html");
+if (fs.existsSync(adminHtmlPath)) {
+  const adminHtml = fs.readFileSync(adminHtmlPath, "utf8");
+  const moduleSrc = `export const ADMIN_HTML = ${JSON.stringify(adminHtml)};\n`;
+  for (const dir of [path.join(ROOT, "functions", "admin"), path.join(DIST, "functions", "admin")]) {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, "shell.js"), moduleSrc);
+  }
 }
 
 // ads.txt — template only. A real publisher ID must be added after AdSense approval.
@@ -723,6 +745,21 @@ fs.writeFileSync(path.join(DIST, "_headers"), `/*
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   X-Frame-Options: SAMEORIGIN
+
+/assets/css/site.css
+  Cache-Control: public, max-age=60, stale-while-revalidate=300
+
+/assets/js/site.js
+  Cache-Control: public, max-age=60, stale-while-revalidate=300
+
+/assets/js/showcase.js
+  Cache-Control: public, max-age=60, stale-while-revalidate=300
+
+/assets/js/config.js
+  Cache-Control: public, max-age=60, stale-while-revalidate=300
+
+/admin/*
+  X-Robots-Tag: noindex, nofollow
 `);
 
 console.log(`Built ${Object.keys(PAGES).length} pages + assets into dist/`);

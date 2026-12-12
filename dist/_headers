@@ -3,3 +3,18 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   X-Frame-Options: SAMEORIGIN
+
+/assets/css/site.css
+  Cache-Control: public, max-age=60, stale-while-revalidate=300
+
+/assets/js/site.js
+  Cache-Control: public, max-age=60, stale-while-revalidate=300
+
+/assets/js/showcase.js
+  Cache-Control: public, max-age=60, stale-while-revalidate=300
+
+/assets/js/config.js
+  Cache-Control: public, max-age=60, stale-while-revalidate=300
+
+/admin/*
+  X-Robots-Tag: noindex, nofollow

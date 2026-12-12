@@ -1,0 +1,20 @@
+# PotatoWare website — Cloudflare Pages project configuration.
+# Resource IDs only; all secrets live in the Cloudflare dashboard / wrangler
+# secrets (never in this file). Used by `wrangler pages dev` and local D1/KV
+# tooling; production deploys use the bindings configured on the Pages project.
+name = "potatoware-website"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "dist"
+
+[[d1_databases]]
+binding = "potatoware_cms"
+database_name = "potatoware-cms"
+database_id = "dfecec65-69ca-49d1-be42-8ff2e5f35316"
+
+[[kv_namespaces]]
+binding = "CONTACT_RL"
+id = "044d44dab3ba4ed58a01274669657a48"
+
+[[kv_namespaces]]
+binding = "MEDIA_KV"
+id = "11ccc4d184cf422b928674f3f089aafe"
